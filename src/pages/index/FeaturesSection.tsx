@@ -21,7 +21,7 @@ export function FeaturesSection(): ReactElement
                 <Alert variant="info" title={text.statusTitle} className="mt-6 max-w-3xl">
                     {text.statusBody}
                 </Alert>
-                <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {text.items.map((item) => (
                         <li key={item.title} className="rounded-card border border-line bg-surface p-5">
                             <h3 className="font-semibold">{item.title}</h3>
