@@ -24,8 +24,7 @@ export function Footer(): ReactElement
                     <Logo />
                     <p className="text-sm text-ink-dim">
                         Based on{" "}
-                        <a className={LINK_CLASSES} href={EXTERNAL_LINKS.web} rel="noopener noreferrer">QuikPush Web</a>{" "}
-                        by Michael Filion
+                        <a className={LINK_CLASSES} href={EXTERNAL_LINKS.web} rel="noopener noreferrer">QuikPush Web</a>
                     </p>
                 </div>
                 <nav aria-label={common.footer.label} className="flex flex-col gap-2 text-sm">
@@ -41,7 +40,7 @@ export function Footer(): ReactElement
             </Container>
             <div className="border-t border-line">
                 <Container width="wide" className="flex flex-col gap-2 py-6 text-sm text-ink-dim md:flex-row md:items-center md:justify-between">
-                    <p>Copyright (c) 2026 Michael Filion and contributors</p>
+                    <p>Copyright (c) 2026 Quik Push and contributors</p>
                     <p>
                         {common.footer.license}{" "}
                         <a className={LINK_CLASSES} href={EXTERNAL_LINKS.license} rel="noopener noreferrer">AGPL-3.0</a>
