@@ -57,7 +57,7 @@ export function Header(): ReactElement
     return (
         <header className="sticky top-0 z-40 border-b border-line bg-canvas/85 backdrop-blur">
             <Container width="wide" className="relative flex items-center justify-between gap-4 py-3">
-                <a href={HOME_PATH} className="rounded-control" aria-label={common.brand}>
+                <a href={HOME_PATH} className="inline-flex rounded-control" aria-label={common.brand}>
                     <Logo />
                 </a>
 
