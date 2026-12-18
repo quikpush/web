@@ -113,4 +113,13 @@ describe("CodeTabs", () =>
             expect(sample.code, sample.id).toContain("high");
         }
     });
+
+    it("wraps the data of every sample in a call to the encrypt placeholder", () =>
+    {
+        for (const sample of CODE_SAMPLES)
+        {
+            expect(sample.code, sample.id).toMatch(/\bencrypt(\(| ')/i);
+            expect(sample.code, sample.id).toContain("placeholder for the end-to-end encryption step");
+        }
+    });
 });
