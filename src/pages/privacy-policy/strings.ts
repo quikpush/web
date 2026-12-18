@@ -58,7 +58,7 @@ export const strings = defineStrings(
             "We never sell, rent or share your data for advertising. There is no tracking and no analytics. We use your browser's local storage, not cookies, and only for what the website needs to work, such as keeping you signed in.",
             "No personally targeted or behavioural marketing, no profiling and no automated decisions about people.",
             "Marketing emails are off by default. You only get them if you opt in.",
-            "Account data is hosted in Quebec. Google, Apple and Cloudflare deliver your notifications and carry your traffic.",
+            "Account data is hosted in Quebec. Google and Apple deliver your notifications. Cloudflare carries the traffic to our website and API.",
             "You can delete your account yourself, at any time, from the dashboard. It is permanent.",
             "You must be at least 16 years old.",
         ],
@@ -127,7 +127,7 @@ export const strings = defineStrings(
                         ["Cloudflare", "DNS and protection in front of the website and the API. It carries the traffic.", "Traffic to the website and the API, including IP addresses."],
                     ],
                 },
-                after: ["To be honest about it: these providers can technically process the contents of your notifications while delivering them. Do not send secrets in notifications."],
+                after: ["To be honest about it: these providers can technically process the contents of your notifications while delivering or carrying them. Do not send secrets in notifications."],
             }),
             section("location", "Where your data is", {
                 intro: [
@@ -207,7 +207,7 @@ export const strings = defineStrings(
             "Nous ne vendons ni ne louons vos données, et nous ne les partageons jamais à des fins publicitaires. Il n'y a ni pistage ni analyse d'audience. Nous utilisons le stockage local de votre navigateur, et non des témoins (cookies), uniquement pour ce qui est nécessaire au fonctionnement du site web, comme vous garder connecté.",
             "Aucun marketing ciblé personnellement ou comportemental, aucun profilage et aucune décision automatisée au sujet des personnes.",
             "Les courriels de marketing sont désactivés par défaut. Vous ne les recevez que si vous y consentez.",
-            "Les données de compte sont hébergées au Québec. Google, Apple et Cloudflare livrent vos notifications et acheminent votre trafic.",
+            "Les données de compte sont hébergées au Québec. Google et Apple livrent vos notifications. Cloudflare achemine le trafic vers notre site web et notre API.",
             "Vous pouvez supprimer votre compte vous-même, en tout temps, depuis le tableau de bord. La suppression est définitive.",
             "Vous devez avoir au moins 16 ans.",
         ],
@@ -276,7 +276,7 @@ export const strings = defineStrings(
                         ["Cloudflare", "DNS et protection devant le site web et l'API. Il achemine le trafic.", "Le trafic vers le site web et l'API, y compris les adresses IP."],
                     ],
                 },
-                after: ["Soyons honnêtes : ces fournisseurs peuvent techniquement traiter le contenu de vos notifications pendant qu'ils les livrent. N'envoyez pas de secrets dans les notifications."],
+                after: ["Soyons honnêtes : ces fournisseurs peuvent techniquement traiter le contenu de vos notifications pendant qu'ils les livrent ou les acheminent. N'envoyez pas de secrets dans les notifications."],
             }),
             section("location", "Où se trouvent vos données", {
                 intro: [
