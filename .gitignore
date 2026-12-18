@@ -1,0 +1,51 @@
+# =====================
+# Dependencies
+# =====================
+node_modules/
+
+# =====================
+# Build output
+# =====================
+dist/
+coverage/
+*.tsbuildinfo
+.vite/
+
+# =====================
+# Environment files
+# =====================
+.env
+.env.*
+!.env.example
+
+# =====================
+# Package manager debug logs
+# =====================
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# =====================
+# VS Code, JetBrains
+# =====================
+.vscode/
+*.code-workspace
+.history/
+.idea/
+
+# =====================
+# Logs and temporary files
+# =====================
+*.log
+*.tmp
+*.temp
+*.swp
+*~
+
+# =====================
+# OS-specific
+# =====================
+.DS_Store
+Thumbs.db
+desktop.ini
