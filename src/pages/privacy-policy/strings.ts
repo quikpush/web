@@ -55,7 +55,7 @@ export const strings = defineStrings(
         summaryTitle: "In short",
         summary: [
             "We keep only the data listed in this policy, and nothing else.",
-            "We never sell, rent or share your data for advertising. There is no tracking, no analytics and no cookies from us.",
+            "We never sell, rent or share your data for advertising. There is no tracking and no analytics. We use your browser's local storage, not cookies, and only for what the website needs to work, such as keeping you signed in.",
             "No personally targeted or behavioural marketing, no profiling and no automated decisions about people.",
             "Marketing emails are off by default. You only get them if you opt in.",
             "Account data is hosted in Quebec. Google, Apple and Cloudflare deliver your notifications and carry your traffic.",
@@ -204,7 +204,7 @@ export const strings = defineStrings(
         summaryTitle: "En bref",
         summary: [
             "Nous ne conservons que les données énumérées dans cette politique, et rien d'autre.",
-            "Nous ne vendons ni ne louons vos données, et nous ne les partageons jamais à des fins publicitaires. Il n'y a ni pistage, ni analyse d'audience, ni témoin (cookie) de notre part.",
+            "Nous ne vendons ni ne louons vos données, et nous ne les partageons jamais à des fins publicitaires. Il n'y a ni pistage ni analyse d'audience. Nous utilisons le stockage local de votre navigateur, et non des témoins (cookies), uniquement pour ce qui est nécessaire au fonctionnement du site web, comme vous garder connecté.",
             "Aucun marketing ciblé personnellement ou comportemental, aucun profilage et aucune décision automatisée au sujet des personnes.",
             "Les courriels de marketing sont désactivés par défaut. Vous ne les recevez que si vous y consentez.",
             "Les données de compte sont hébergées au Québec. Google, Apple et Cloudflare livrent vos notifications et acheminent votre trafic.",
