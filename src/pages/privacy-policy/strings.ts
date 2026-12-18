@@ -58,6 +58,7 @@ export const strings = defineStrings(
             "We never sell, rent or share your data for advertising. There is no tracking and no analytics. We use your browser's local storage, not cookies, and only for what the website needs to work, such as keeping you signed in.",
             "No personally targeted or behavioural marketing, no profiling and no automated decisions about people.",
             "Marketing emails are off by default. You only get them if you opt in.",
+            "Notifications are end-to-end encrypted. Neither QuikPush nor its providers can read them.",
             "Account data is hosted in Quebec. Google and Apple deliver your notifications. Cloudflare carries the traffic to our website and API.",
             "You can delete your account yourself, at any time, from the dashboard. It is permanent.",
             "You must be at least 16 years old.",
@@ -83,7 +84,8 @@ export const strings = defineStrings(
                         ["Account identifier and times", "A random identifier (a UUID) that designates your account, with the times the account was created and updated.", "Until you delete your account."],
                         ["Sessions", "To keep you signed in. A session has a token, a creation time and an expiry time.", "Up to 30 days per session, and they are deleted with your account."],
                         ["Registered devices", "To send your notifications to your devices. For each device the app registers, we keep its push token, its platform (android or ios) and the time it last registered.", "A device that has not registered again for 30 days is no longer sent to. Its entry is removed at the next message to your account, or when the account is deleted."],
-                        ["Notification contents", "They are passed on to deliver the notification.", "Not stored in our database. Received messages are kept on your device."],
+                        ["Device public key", "So that senders can encrypt notifications for your device. Each device creates its own pair of keys. The private key never leaves the device, and we never have it.", "Only the current public key is kept. It is replaced when the device rotates its key, and removed with the device's entry."],
+                        ["Notification contents", "They are encrypted end to end before they are sent. We pass them on to deliver the notification and cannot read them.", "Not stored in our database. Received messages are kept on your device."],
                         ["Server logs", "To check that delivery works and to find errors. They hold your account identifier, a hash of the device token, delivery counts and error details.", "At most 30 days."],
                         ["IP addresses", "They are used to carry connections, including by Cloudflare.", "Not written to our logs."],
                         ["Emails you send to the privacy address", "To answer you.", "As long as needed to answer."],
@@ -122,12 +124,15 @@ export const strings = defineStrings(
                     caption: "Service providers",
                     head: ["Provider", "What it does for us", "Data it handles"],
                     rows: [
-                        ["Google (Firebase Cloud Messaging)", "Delivers notifications to Android devices.", "Push token and notification contents."],
-                        ["Apple (Apple Push Notification service)", "Delivers notifications to iOS devices, once iOS delivery is available. It is not available yet.", "The same data: push token and notification contents."],
-                        ["Cloudflare", "DNS and protection in front of the website and the API. It carries the traffic.", "Traffic to the website and the API, including IP addresses."],
+                        ["Google (Firebase Cloud Messaging)", "Delivers notifications to Android devices.", "Push token and the encrypted notification contents, which Google cannot read."],
+                        ["Apple (Apple Push Notification service)", "Delivers notifications to iOS devices, once iOS delivery is available. It is not available yet.", "The same data: push token and the encrypted notification contents, which Apple cannot read."],
+                        ["Cloudflare", "DNS and protection in front of the website and the API. It carries the traffic.", "Traffic to the website and the API, including IP addresses. See below for what it can read."],
                     ],
                 },
-                after: ["To be honest about it: these providers can technically process the contents of your notifications while delivering or carrying them. Do not send secrets in notifications."],
+                after: [
+                    "Notification contents are end-to-end encrypted, so QuikPush, Google, Apple and Cloudflare cannot read them. They still see what is needed to deliver them: the push token (Google and Apple), the recipient account (QuikPush and Cloudflare), and the time and size of each notification.",
+                    "To be honest about the rest: Cloudflare also carries the other traffic to the website and the API, and it can technically read that traffic. This includes the username, email address and password you send when you sign in or register, and your session tokens.",
+                ],
             }),
             section("location", "Where your data is", {
                 intro: [
@@ -151,6 +156,8 @@ export const strings = defineStrings(
                 intro: ["These are the security practices we follow:"],
                 items: [
                     "Data is sent over HTTPS.",
+                    "Notifications are end-to-end encrypted by default, and the QuikPush apps refuse notifications that are not encrypted.",
+                    "Each device creates its own keys and manages them itself. The private key never leaves the device, keys are rotated frequently, and a lost device only loses its own key.",
                     "Passwords are stored only as hashes.",
                     "The website sends a strict Content-Security-Policy.",
                     "IP addresses are not written to our logs.",
@@ -207,6 +214,7 @@ export const strings = defineStrings(
             "Nous ne vendons ni ne louons vos données, et nous ne les partageons jamais à des fins publicitaires. Il n'y a ni pistage ni analyse d'audience. Nous utilisons le stockage local de votre navigateur, et non des témoins (cookies), uniquement pour ce qui est nécessaire au fonctionnement du site web, comme vous garder connecté.",
             "Aucun marketing ciblé personnellement ou comportemental, aucun profilage et aucune décision automatisée au sujet des personnes.",
             "Les courriels de marketing sont désactivés par défaut. Vous ne les recevez que si vous y consentez.",
+            "Les notifications sont chiffrées de bout en bout. Ni QuikPush ni ses fournisseurs ne peuvent les lire.",
             "Les données de compte sont hébergées au Québec. Google et Apple livrent vos notifications. Cloudflare achemine le trafic vers notre site web et notre API.",
             "Vous pouvez supprimer votre compte vous-même, en tout temps, depuis le tableau de bord. La suppression est définitive.",
             "Vous devez avoir au moins 16 ans.",
@@ -232,7 +240,8 @@ export const strings = defineStrings(
                         ["Identifiant du compte et dates", "Un identifiant aléatoire (un UUID) qui désigne votre compte, avec les dates de création et de mise à jour du compte.", "Jusqu'à la suppression de votre compte."],
                         ["Sessions", "Pour vous garder connecté. Une session comporte un jeton, une date de création et une date d'expiration.", "Jusqu'à 30 jours par session, et elles sont supprimées avec votre compte."],
                         ["Appareils enregistrés", "Pour envoyer vos notifications à vos appareils. Pour chaque appareil que l'application enregistre, nous conservons son jeton push, sa plateforme (android ou ios) et la date de son dernier enregistrement.", "Un appareil qui ne s'est pas enregistré de nouveau depuis 30 jours ne reçoit plus d'envois. Son entrée est supprimée lors du prochain message adressé à votre compte, ou lors de la suppression du compte."],
-                        ["Contenu des notifications", "Il est transmis pour livrer la notification.", "Non conservé dans notre base de données. Les messages reçus sont conservés sur votre appareil."],
+                        ["Clé publique de l'appareil", "Pour que les expéditeurs puissent chiffrer les notifications destinées à votre appareil. Chaque appareil crée sa propre paire de clés. La clé privée ne quitte jamais l'appareil, et nous ne l'avons jamais.", "Seule la clé publique actuelle est conservée. Elle est remplacée lorsque l'appareil renouvelle sa clé, et supprimée avec l'entrée de l'appareil."],
+                        ["Contenu des notifications", "Il est chiffré de bout en bout avant son envoi. Nous le transmettons pour livrer la notification et ne pouvons pas le lire.", "Non conservé dans notre base de données. Les messages reçus sont conservés sur votre appareil."],
                         ["Journaux du serveur", "Pour vérifier que la livraison fonctionne et pour repérer les erreurs. Ils contiennent l'identifiant de votre compte, une empreinte du jeton de l'appareil, des compteurs de livraison et le détail des erreurs.", "30 jours au maximum."],
                         ["Adresses IP", "Elles servent à acheminer les connexions, y compris par Cloudflare.", "Non inscrites dans nos journaux."],
                         ["Courriels que vous envoyez à l'adresse de confidentialité", "Pour vous répondre.", "Aussi longtemps que nécessaire pour répondre."],
@@ -271,12 +280,15 @@ export const strings = defineStrings(
                     caption: "Fournisseurs de services",
                     head: ["Fournisseur", "Ce qu'il fait pour nous", "Données traitées"],
                     rows: [
-                        ["Google (Firebase Cloud Messaging)", "Livre les notifications aux appareils Android.", "Jeton push et contenu des notifications."],
-                        ["Apple (Apple Push Notification service)", "Livrera les notifications aux appareils iOS, lorsque la livraison iOS sera disponible. Elle ne l'est pas encore.", "Les mêmes données : jeton push et contenu des notifications."],
-                        ["Cloudflare", "DNS et protection devant le site web et l'API. Il achemine le trafic.", "Le trafic vers le site web et l'API, y compris les adresses IP."],
+                        ["Google (Firebase Cloud Messaging)", "Livre les notifications aux appareils Android.", "Jeton push et contenu chiffré des notifications, que Google ne peut pas lire."],
+                        ["Apple (Apple Push Notification service)", "Livrera les notifications aux appareils iOS, lorsque la livraison iOS sera disponible. Elle ne l'est pas encore.", "Les mêmes données : jeton push et contenu chiffré des notifications, qu'Apple ne peut pas lire."],
+                        ["Cloudflare", "DNS et protection devant le site web et l'API. Il achemine le trafic.", "Le trafic vers le site web et l'API, y compris les adresses IP. Voir ci-dessous ce qu'il peut lire."],
                     ],
                 },
-                after: ["Soyons honnêtes : ces fournisseurs peuvent techniquement traiter le contenu de vos notifications pendant qu'ils les livrent ou les acheminent. N'envoyez pas de secrets dans les notifications."],
+                after: [
+                    "Le contenu des notifications est chiffré de bout en bout : QuikPush, Google, Apple et Cloudflare ne peuvent donc pas le lire. Ils voient tout de même ce qui est nécessaire à la livraison : le jeton push (Google et Apple), le compte destinataire (QuikPush et Cloudflare), ainsi que l'heure et la taille de chaque notification.",
+                    "Soyons honnêtes pour le reste : Cloudflare achemine aussi le reste du trafic vers le site web et l'API, et peut techniquement le lire. Cela comprend le nom d'utilisateur, l'adresse courriel et le mot de passe que vous envoyez lorsque vous vous connectez ou créez un compte, ainsi que vos jetons de session.",
+                ],
             }),
             section("location", "Où se trouvent vos données", {
                 intro: [
@@ -300,6 +312,8 @@ export const strings = defineStrings(
                 intro: ["Voici les pratiques de sécurité que nous suivons :"],
                 items: [
                     "Les données circulent par HTTPS.",
+                    "Les notifications sont chiffrées de bout en bout par défaut, et les applications QuikPush refusent les notifications qui ne sont pas chiffrées.",
+                    "Chaque appareil crée ses propres clés et les gère lui-même. La clé privée ne quitte jamais l'appareil, les clés sont renouvelées fréquemment, et la perte d'un appareil n'entraîne que la perte de sa propre clé.",
                     "Les mots de passe sont conservés uniquement sous forme d'empreintes (hash).",
                     "Le site web envoie une politique de sécurité du contenu (Content-Security-Policy) stricte.",
                     "Les adresses IP ne sont pas inscrites dans nos journaux.",
