@@ -19,5 +19,14 @@ export function mountPage(page: ReactElement): void
     {
         throw new Error("The page has no #root element.");
     }
+    // A page restored by the Back button keeps its old state, such as a busy form or a dashboard after logout.
+    window.addEventListener("pageshow", (event) =>
+    {
+        if (event.persisted)
+        {
+            window.location.reload();
+        }
+    });
+
     createRoot(root).render(createElement(I18nProvider, null, page));
 }
