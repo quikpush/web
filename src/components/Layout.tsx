@@ -2,7 +2,7 @@
 // This code is licensed under the GNU Affero General Public License v3.0, with additional terms in NOTICE.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { type ReactElement, type ReactNode } from "react";
+import { useEffect, type ReactElement, type ReactNode } from "react";
 import { useCommon, useDocumentMeta } from "../i18n";
 import { Footer } from "./Footer";
 import { Header } from "./Header";
@@ -25,6 +25,16 @@ export function Layout({ title, description, children }: LayoutProps): ReactElem
 {
     const common = useCommon();
     useDocumentMeta(title, description);
+
+    useEffect(() =>
+    {
+        // The browser looks for the #anchor before React has rendered it, so it is scrolled to here.
+        const id = window.location.hash.slice(1);
+        if (id !== "")
+        {
+            document.getElementById(id)?.scrollIntoView({ behavior: "instant" });
+        }
+    }, []);
     return (
         <div className="flex min-h-screen flex-col">
             <a
