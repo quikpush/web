@@ -1,0 +1,71 @@
+// Copyright (c) 2026 Michael Filion
+// This code is licensed under the GNU Affero General Public License v3.0, with additional terms in NOTICE.
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import { defineStrings } from "../../i18n";
+
+/** @brief Text of the Register page. */
+export const strings = defineStrings(
+    {
+        title: "Create account | QuikPush",
+        description: "Create a QuikPush account.",
+        headline: "Create your account",
+        intro: "Your account links the Android app to the services that send you messages.",
+        cardTitle: "Create account",
+        cardText: "Choose a username and a password of at least 12 characters.",
+        username: "Username",
+        email: "Email address",
+        password: "Password",
+        passwordHint: "At least 12 characters.",
+        confirmPassword: "Confirm password",
+        submit: "Create account",
+        submitting: "Creating account...",
+        privacyBefore: "Read the ",
+        privacyLink: "privacy policy",
+        privacyAfter: " to see how your data is handled.",
+        minimumAge: "You must be at least 16 years old.",
+        haveAccount: "Already have an account?",
+        signIn: "Sign in",
+        errors: {
+            usernameRequired: "Enter a username.",
+            emailRequired: "Enter your email address.",
+            emailInvalid: "Enter a valid email address.",
+            passwordRequired: "Enter a password.",
+            passwordTooShort: "The password must have at least 12 characters.",
+            confirmRequired: "Confirm your password.",
+            passwordMismatch: "The passwords do not match.",
+            rejected: "The account could not be created. Check what you entered and try again.",
+        },
+    },
+    {
+        title: "Créer un compte | QuikPush",
+        description: "Créez un compte QuikPush.",
+        headline: "Créez votre compte",
+        intro: "Votre compte relie l'application Android aux services qui vous envoient des messages.",
+        cardTitle: "Créer un compte",
+        cardText: "Choisissez un nom d'utilisateur et un mot de passe d'au moins 12 caractères.",
+        username: "Nom d'utilisateur",
+        email: "Adresse courriel",
+        password: "Mot de passe",
+        passwordHint: "Au moins 12 caractères.",
+        confirmPassword: "Confirmer le mot de passe",
+        submit: "Créer un compte",
+        submitting: "Création du compte...",
+        privacyBefore: "Lisez la ",
+        privacyLink: "politique de confidentialité",
+        privacyAfter: " pour savoir comment vos données sont traitées.",
+        minimumAge: "Vous devez avoir au moins 16 ans.",
+        haveAccount: "Vous avez déjà un compte?",
+        signIn: "Se connecter",
+        errors: {
+            usernameRequired: "Entrez un nom d'utilisateur.",
+            emailRequired: "Entrez votre adresse courriel.",
+            emailInvalid: "Entrez une adresse courriel valide.",
+            passwordRequired: "Entrez un mot de passe.",
+            passwordTooShort: "Le mot de passe doit contenir au moins 12 caractères.",
+            confirmRequired: "Confirmez votre mot de passe.",
+            passwordMismatch: "Les mots de passe ne correspondent pas.",
+            rejected: "Le compte n'a pas pu être créé. Vérifiez ce que vous avez saisi et réessayez.",
+        },
+    },
+);
