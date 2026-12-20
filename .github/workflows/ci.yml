@@ -178,5 +178,5 @@ jobs:
           set -euo pipefail
           curl --fail --silent --show-error --output /dev/null \
               --form-string "token=$TOKEN" \
-              --form-string "ref=master" \
+              --form-string "ref=main" \
               "$URL"
