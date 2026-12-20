@@ -7,18 +7,22 @@ import { SESSION_LIFETIME_MS, SESSION_STORAGE_KEY, clearSession, parseSession, r
 
 const NOW = 1_800_000_000_000;
 
+const TEST_USERNAME = "ada";
+const TEST_TOKEN = "tok";
+const TEST_USERID = "292c30fe-d2b4-4f0c-9b2c-2f29f2db23e3";
+
 describe("saveSession and readSession", () =>
 {
     it("round-trips a session", () =>
     {
-        expect(saveSession("ada", "tok", NOW)).toBe(true);
-        expect(readSession(NOW + 1000)).toEqual({ token: "tok", username: "ada", signedInAt: NOW });
+        expect(saveSession(TEST_USERNAME, TEST_TOKEN, TEST_USERID, NOW)).toBe(true);
+        expect(readSession(NOW + 1000)).toEqual({ token: TEST_TOKEN, username: TEST_USERNAME, userId: TEST_USERID, signedInAt: NOW });
     });
 
     it("stores the documented shape under the documented key", () =>
     {
-        saveSession("ada", "tok", NOW);
-        expect(JSON.parse(window.localStorage.getItem("quikpush.session") ?? "null")).toEqual({ token: "tok", username: "ada", signedInAt: NOW });
+        saveSession(TEST_USERNAME, TEST_TOKEN, TEST_USERID, NOW);
+        expect(JSON.parse(window.localStorage.getItem("quikpush.session") ?? "null")).toEqual({ token: TEST_TOKEN, username: TEST_USERNAME, userId: TEST_USERID, signedInAt: NOW });
     });
 
     it("returns null when signed out", () =>
@@ -28,13 +32,13 @@ describe("saveSession and readSession", () =>
 
     it("is still valid just before 30 days", () =>
     {
-        saveSession("ada", "tok", NOW);
+        saveSession(TEST_USERNAME, TEST_TOKEN, TEST_USERID, NOW);
         expect(readSession(NOW + SESSION_LIFETIME_MS - 1)).not.toBeNull();
     });
 
     it("expires after 30 days and removes the entry", () =>
     {
-        saveSession("ada", "tok", NOW);
+        saveSession(TEST_USERNAME, TEST_TOKEN, TEST_USERID, NOW);
         expect(readSession(NOW + SESSION_LIFETIME_MS)).toBeNull();
         expect(window.localStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();
     });
@@ -62,7 +66,7 @@ describe("malformed entries", () =>
 
     it("parseSession accepts a small clock skew", () =>
     {
-        expect(parseSession(JSON.stringify({ token: "t", username: "a", signedInAt: NOW + 60_000 }), NOW)).not.toBeNull();
+        expect(parseSession(JSON.stringify({ token: "t", username: "a", userId: "u", signedInAt: NOW + 60_000 }), NOW)).not.toBeNull();
     });
 });
 
@@ -70,7 +74,7 @@ describe("clearSession", () =>
 {
     it("removes the session", () =>
     {
-        saveSession("ada", "tok", NOW);
+        saveSession(TEST_USERNAME, TEST_TOKEN, TEST_USERID, NOW);
         clearSession();
         expect(readSession(NOW)).toBeNull();
     });
@@ -103,7 +107,7 @@ describe("storage that throws", () =>
     it("saveSession returns false", () =>
     {
         breakStorage();
-        expect(saveSession("ada", "tok", NOW)).toBe(false);
+        expect(saveSession(TEST_USERNAME, TEST_TOKEN, TEST_USERID, NOW)).toBe(false);
     });
 
     it("clearSession does not throw", () =>

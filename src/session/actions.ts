@@ -13,9 +13,9 @@ import { clearSession, readSession, saveSession } from "./session";
  * @param token The session token from the API.
  * @returns False, without navigating, when the browser refuses to store the session.
  */
-export function startSession(username: string, token: string): boolean
+export function startSession(username: string, token: string, userId: string): boolean
 {
-    if (!saveSession(username, token))
+    if (!saveSession(username, token, userId))
     {
         return false;
     }

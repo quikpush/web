@@ -9,7 +9,9 @@ import { useStrings } from "../../i18n";
 import { navigateTo, navigateToError, PAGE_PATHS } from "../../navigation";
 import { expireSession, signOut, useSession, type Session } from "../../session";
 import { DeleteAccountSection } from "./DeleteAccountSection";
+import { SendMessageSection } from "./SendMessageSection";
 import { strings } from "./strings";
+import { Toaster } from "react-hot-toast";
 
 /**
  * @brief The Dashboard page. Nothing about the account is shown until the API has confirmed the session.
@@ -58,6 +60,9 @@ export function DashboardPage(): ReactElement
 
     return (
         <Layout title={text.title} description={text.description}>
+            <div>
+                <Toaster position="bottom-right" reverseOrder={false}/>
+            </div>
             <Container className="py-12">
                 {session !== null && confirmed
                     ? <DashboardContent session={session} />
@@ -94,6 +99,7 @@ function DashboardContent({ session }: { readonly session: Session }): ReactElem
                     {loggingOut ? text.loggingOut : text.logOut}
                 </Button>
             </section>
+            <SendMessageSection session={session} />
             <DeleteAccountSection session={session} />
         </div>
     );

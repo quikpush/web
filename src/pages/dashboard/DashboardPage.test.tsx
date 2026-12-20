@@ -9,6 +9,7 @@ import { NOTICE_STORAGE_KEY, SESSION_STORAGE_KEY, readSession, saveSession } fro
 import {
     TEST_TOKEN,
     TEST_USERNAME,
+    TEST_USERID,
     callsTo,
     deferred,
     expectNoSecretsInUrls,
@@ -30,7 +31,7 @@ function noticeOnNextPage(): unknown
 
 function signInAndRender(routes: ApiRoutes): ReturnType<typeof mockApi>
 {
-    saveSession(TEST_USERNAME, TEST_TOKEN);
+    saveSession(TEST_USERNAME, TEST_TOKEN, TEST_USERID);
     const api = mockApi({ ...VALID_SESSION, ...routes });
     renderPage(<DashboardPage />);
     return api;
@@ -113,7 +114,7 @@ describe("DashboardPage session", () =>
 
     it("renders in French", async () =>
     {
-        saveSession(TEST_USERNAME, TEST_TOKEN);
+        saveSession(TEST_USERNAME, TEST_TOKEN, TEST_USERID);
         mockApi(VALID_SESSION);
         renderPage(<DashboardPage />, "fr");
 

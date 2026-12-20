@@ -16,6 +16,7 @@ export interface Session
 {
     readonly token: string;
     readonly username: string;
+    readonly userId: string;
     /** @brief Epoch milliseconds. */
     readonly signedInAt: number;
 }
@@ -45,8 +46,8 @@ export function parseSession(raw: string | null, now: number): Session | null
     {
         return null;
     }
-    const { token, username, signedInAt } = value as Record<string, unknown>;
-    if (typeof token !== "string" || token === "" || typeof username !== "string" || username === "")
+    const { token, username, userId, signedInAt } = value as Record<string, unknown>;
+    if (typeof token !== "string" || token === "" || typeof username !== "string" || username === "" || typeof userId !== "string" || userId === "")
     {
         return null;
     }
@@ -58,7 +59,7 @@ export function parseSession(raw: string | null, now: number): Session | null
     {
         return null;
     }
-    return { token, username, signedInAt };
+    return { token, username, userId, signedInAt };
 }
 
 /**
@@ -91,11 +92,11 @@ export function readSession(now: number = Date.now()): Session | null
  * @param now Current time in epoch milliseconds, for tests.
  * @returns True when stored, false when storage is unavailable.
  */
-export function saveSession(username: string, token: string, now: number = Date.now()): boolean
+export function saveSession(username: string, token: string, userId: string, now: number = Date.now()): boolean
 {
     try
     {
-        const session: Session = { token, username, signedInAt: now };
+        const session: Session = { token, username, userId, signedInAt: now };
         window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
         return true;
     }

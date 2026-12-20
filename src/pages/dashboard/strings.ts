@@ -15,6 +15,17 @@ export const strings = defineStrings(
         signedInAs: "Signed in as",
         logOut: "Log out",
         loggingOut: "Logging out...",
+        sendMessage: {
+            heading: "Send Message",
+            submit: "Send",
+            submitting: "Sending...",
+            success: "Message sent",
+            error: "Error sending message",
+            prompt: "Write your message:",
+            message : {
+                title : "Dashboard",
+            },
+        },
         danger: {
             heading: "Delete account",
             warning: "Deleting your account is permanent and cannot be undone. You will be signed out.",
@@ -33,6 +44,17 @@ export const strings = defineStrings(
         signedInAs: "Connecté en tant que",
         logOut: "Se déconnecter",
         loggingOut: "Déconnexion en cours...",
+        sendMessage: {
+            heading: "Envoyer un message",
+            submit: "Envoyer",
+            submitting: "Envoi en cours...",
+            success: "Message envoyé",
+            error: "Une erreur est survenue",
+            prompt: "Écrire votre message:",
+            message : {
+                title: "Tableau de bord",
+            },
+        },
         danger: {
             heading: "Supprimer le compte",
             warning: "La suppression de votre compte est définitive et ne peut pas être annulée. Vous serez déconnecté.",
