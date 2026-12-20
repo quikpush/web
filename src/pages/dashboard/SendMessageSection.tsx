@@ -55,10 +55,10 @@ export function SendMessageSection({ session }: { readonly session: Session }): 
                 break;
             case "unavailable":
                 toast(text.sendMessage.error,
-                        {
-                            icon: "❌",
-                        },
-                    );
+                    {
+                        icon: "❌",
+                    },
+                );
                 break;
         }
 
