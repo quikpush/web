@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { describe, expect, it, vi } from "vitest";
-import { DEFAULT_API_BASE_URL, REQUEST_TIMEOUT_MS, apiBaseUrl, deleteAccount, login, logout, register, validate } from "./authApi";
+import {  deleteAccount, login, logout, register, validate } from "./authApi";
+import { DEFAULT_API_BASE_URL, REQUEST_TIMEOUT_MS, apiBaseUrl } from "./send";
 
 function jsonResponse(status: number, body: unknown): Response
 {

@@ -7,9 +7,9 @@ import { SESSION_LIFETIME_MS, SESSION_STORAGE_KEY, clearSession, parseSession, r
 
 const NOW = 1_800_000_000_000;
 
-const TEST_USERNAME: string = "ada";
-const TEST_TOKEN: string = "tok";
-const TEST_USERID: string = "292c30fe-d2b4-4f0c-9b2c-2f29f2db23e3";
+const TEST_USERNAME = "ada";
+const TEST_TOKEN = "tok";
+const TEST_USERID = "292c30fe-d2b4-4f0c-9b2c-2f29f2db23e3";
 
 describe("saveSession and readSession", () =>
 {
@@ -66,7 +66,7 @@ describe("malformed entries", () =>
 
     it("parseSession accepts a small clock skew", () =>
     {
-        expect(parseSession(JSON.stringify({ token: "t", username: "a", signedInAt: NOW + 60_000 }), NOW)).not.toBeNull();
+        expect(parseSession(JSON.stringify({ token: "t", username: "a", userId: "u", signedInAt: NOW + 60_000 }), NOW)).not.toBeNull();
     });
 });
 

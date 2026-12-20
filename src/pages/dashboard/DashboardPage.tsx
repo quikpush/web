@@ -2,16 +2,16 @@
 // This code is licensed under the GNU Affero General Public License v3.0, with additional terms in NOTICE.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { SyntheticEvent, useEffect, useRef, useState, type ReactElement } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import { validate } from "../../api";
 import { Button, Container, Layout, LoadingIndicator, TextField } from "../../components";
-import { useStrings, formatString } from "../../i18n";
+import { useStrings } from "../../i18n";
 import { navigateTo, navigateToError, PAGE_PATHS } from "../../navigation";
 import { expireSession, signOut, useSession, type Session } from "../../session";
 import { DeleteAccountSection } from "./DeleteAccountSection";
 import { strings } from "./strings";
-import { type RequestOptions, send, type Unavailable } from "../../api/send";
-import toast, { Toaster } from 'react-hot-toast';
+import { isSuccessStatus, send } from "../../api/send";
+import toast, { Toaster } from "react-hot-toast";
 
 /**
  * @brief The Dashboard page. Nothing about the account is shown until the API has confirmed the session.
@@ -72,62 +72,68 @@ export function DashboardPage(): ReactElement
     );
 }
 
-/** @brief API address used when VITE_API_BASE_URL is not set at build time. */
-export const DEFAULT_API_BASE_URL = "https://api.quikpu.sh";
-
-export function apiBaseUrl(): string
-{
-    const configured = import.meta.env.VITE_API_BASE_URL;
-    const base = configured !== undefined && configured !== "" ? configured : DEFAULT_API_BASE_URL;
-    return base.replace(/\/+$/, "");
-}
-
 function DashboardContent({ session }: { readonly session: Session }): ReactElement
 {
-    const text = useStrings(strings)
-    const [typed, setTyped] = useState("")
+    const text = useStrings(strings);
+    const [typed, setTyped] = useState("");
     const [loggingOut, setLoggingOut] = useState(false);
     const [busy, setBusy] = useState(false);
     const submitting = useRef(false);
 
-    const handleSubmit = async (event: SyntheticEvent<HTMLFormElement>): Promise<void> =>
+    const handleSubmit = async (): Promise<void> =>
     {
         if (submitting.current)
         {
             return;
         }
         submitting.current = true;
+        setBusy(true);
 
-        const wait: boolean = true;
+        const wait = true;
         const title: string = text.sendMessage.message.title;
         const message: string = typed;
         const timestamp: string = Date.now().toString();
-        const result = await send(`POST`, `/v1/users/${session.userId}/messages`, { token: session.token, body: { data: { title, message, timestamp }, wait } });
+        const result = await send("POST", `/v1/users/${session.userId}/messages`, { token: session.token, body: { data: { title, message, timestamp }, wait } });
 
         switch(result.kind)
         {
             case "response":
-                setTyped("");
-                toast(`${text.sendMessage.success}`,
-                    {
-                        icon: '✅',
-                        style: {
-                            background: '#333',
-                            color: '#fff',
+                if (isSuccessStatus(result.status))
+                {
+                    setTyped("");
+                    toast(text.sendMessage.success,
+                        {
+                            icon: "✅",
+                            style: {
+                                background: "#333",
+                                color: "#fff",
+                            },
                         },
-                    }
-                )
+                    );
+                }
+                else
+                {
+                    toast(text.sendMessage.error,
+                        {
+                            icon: "❌",
+                            style: {
+                                background: "#333",
+                                color: "#fff",
+                            },
+                        },
+                    );
+                }
                 break;
             case "unavailable":
-                toast(`${text.sendMessage.error}`,
+                toast(text.sendMessage.error,
                     {
-                        icon: '❌',
+                        icon: "❌",
                         style: {
-                            background: '#333',
-                            color: '#fff',
+                            background: "#333",
+                            color: "#fff",
                         },
-                    }
-                )
+                    },
+                );
                 break;
         }
 
@@ -141,14 +147,14 @@ function DashboardContent({ session }: { readonly session: Session }): ReactElem
             <section aria-labelledby="account-heading" className="rounded-card border border-line bg-surface p-6">
                 <h2 className="text-lg font-semibold tracking-tight">{text.sendMessage.heading}</h2>
                 <br/>
-                
+
                 <form
                     noValidate
                     className="space-y-4"
                     onSubmit={(event) =>
                     {
                         event.preventDefault();
-                        void handleSubmit(event);
+                        void handleSubmit();
                     }}
                 >
                     <TextField
@@ -169,7 +175,6 @@ function DashboardContent({ session }: { readonly session: Session }): ReactElem
                         {busy ? text.sendMessage.submitting : text.sendMessage.submit}
                     </Button>
                 </form>
-
 
             </section>
             <section aria-labelledby="account-heading" className="rounded-card border border-line bg-surface p-6">

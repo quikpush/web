@@ -18,13 +18,13 @@ export const strings = defineStrings(
         sendMessage: {
             heading: "Send Message",
             submit: "Send",
-            submitting: "Deleting...",
+            submitting: "Sending...",
             success: "Message sent",
             error: "Error sending message",
             prompt: "Write your message:",
             message : {
-                title : "Dashboard"
-            }
+                title : "Dashboard",
+            },
         },
         danger: {
             heading: "Delete account",
@@ -47,13 +47,13 @@ export const strings = defineStrings(
         sendMessage: {
             heading: "Envoyer un message",
             submit: "Envoyer",
-            submitting: "Suppression en cours...",
+            submitting: "Envoi en cours...",
             success: "Message envoyé",
             error: "Une erreur est survenu",
             prompt: "Écrire votre message:",
             message : {
-                title: "Tableau de bord"
-            }
+                title: "Tableau de bord",
+            },
         },
         danger: {
             heading: "Supprimer le compte",

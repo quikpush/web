@@ -23,5 +23,5 @@ export {
     apiBaseUrl,
     type Unavailable,
     type Unexpected,
-} from "./send"
+} from "./send";
 export { fetchOpenApi, openApiUrl, type OpenApiLanguage, type OpenApiResult } from "./openApi";
