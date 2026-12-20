@@ -10,6 +10,19 @@ import { type ReactElement, useRef, useState } from "react";
 import { useStrings } from "../../i18n";
 import { Button, TextField } from "../../components";
 
+function showErrorToast(message: string): void
+{
+    toast(message,
+        {
+            icon: "❌",
+            style: {
+                background: "#333",
+                color: "#fff",
+            },
+        },
+    );
+}
+
 export function SendMessageSection({ session }: { readonly session: Session }): ReactElement
 {
     const text = useStrings(strings);
@@ -50,27 +63,11 @@ export function SendMessageSection({ session }: { readonly session: Session }): 
                 }
                 else
                 {
-                    toast(text.sendMessage.error,
-                        {
-                            icon: "❌",
-                            style: {
-                                background: "#333",
-                                color: "#fff",
-                            },
-                        },
-                    );
+                    showErrorToast(text.sendMessage.error);
                 }
                 break;
             case "unavailable":
-                toast(text.sendMessage.error,
-                    {
-                        icon: "❌",
-                        style: {
-                            background: "#333",
-                            color: "#fff",
-                        },
-                    },
-                );
+                showErrorToast(text.sendMessage.error);
                 break;
         }
 
