@@ -2,18 +2,21 @@
 #
 #   build    npm ci, lint, typecheck, test and build
 #   CI       one result for branch protection to require
-#   deploy   master pushes update the 'latest' prerelease with the built site
+#   deploy   master pushes update the 'latest' prerelease with the built site; vX.Y.Z tags on master
+#            create a draft Release
 name: CI
 
 on:
   push:
     branches:
       - master
+    tags:
+      - "v*.*.*"
   pull_request:
     branches:
       - master
 
-# A new push to a pull request cancels its previous run. Runs on master always finish.
+# A new push to a pull request cancels its previous run. Runs on master and on tags always finish.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -28,6 +31,25 @@ jobs:
     steps:
       - name: Check out
         uses: actions/checkout@v7
+
+      - name: Check the tag
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version="$(jq -r .version package.json)"
+          echo "tag: $TAG, package.json: $version"
+          if [ "$TAG" != "v$version" ]; then
+              echo "::error::Tag $TAG does not match v$version (package.json)."
+              exit 1
+          fi
+          git fetch --unshallow origin +refs/heads/master:refs/remotes/origin/master
+          if ! git merge-base --is-ancestor HEAD refs/remotes/origin/master; then
+              echo "::error::Tag $TAG is not on master."
+              exit 1
+          fi
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
@@ -83,7 +105,7 @@ jobs:
   deploy:
     name: Deploy
     needs: ci
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref_type == 'tag')
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -105,6 +127,7 @@ jobs:
       # commit is no longer the tip of master skips this, so an older run cannot overwrite a
       # newer one.
       - name: Update the rolling 'latest' prerelease
+        if: github.ref == 'refs/heads/master'
         shell: bash
         run: |
           set -euo pipefail
@@ -123,3 +146,10 @@ jobs:
           else
               gh release create latest release/* --prerelease --verify-tag --title "Latest master build" --notes "$notes"
           fi
+
+      - name: Create a draft release for the tag
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" release/* --draft --verify-tag --generate-notes --title "$TAG"
