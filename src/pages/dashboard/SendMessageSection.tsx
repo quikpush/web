@@ -4,24 +4,11 @@
 
 import { strings } from "./strings";
 import { isSuccessStatus, send } from "../../api/send";
-import toast from "react-hot-toast";
+import toast from "react-hot-toast/headless";
 import { type Session } from "../../session";
 import { type ReactElement, useRef, useState } from "react";
 import { useStrings } from "../../i18n";
 import { Button, TextField } from "../../components";
-
-function showErrorToast(message: string): void
-{
-    toast(message,
-        {
-            icon: "❌",
-            style: {
-                background: "#333",
-                color: "#fff",
-            },
-        },
-    );
-}
 
 export function SendMessageSection({ session }: { readonly session: Session }): ReactElement
 {
@@ -54,20 +41,24 @@ export function SendMessageSection({ session }: { readonly session: Session }): 
                     toast(text.sendMessage.success,
                         {
                             icon: "✅",
-                            style: {
-                                background: "#333",
-                                color: "#fff",
-                            },
                         },
                     );
                 }
                 else
                 {
-                    showErrorToast(text.sendMessage.error);
+                    toast(text.sendMessage.error,
+                        {
+                            icon: "❌",
+                        },
+                    );
                 }
                 break;
             case "unavailable":
-                showErrorToast(text.sendMessage.error);
+                toast(text.sendMessage.error,
+                        {
+                            icon: "❌",
+                        },
+                    );
                 break;
         }
 
