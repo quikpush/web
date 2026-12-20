@@ -4,8 +4,8 @@
 
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import toast, { Toaster } from "react-hot-toast";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import toast from "react-hot-toast/headless";
+import { afterEach, describe, expect, it } from "vitest";
 import { type Language } from "../../i18n";
 import { type Session } from "../../session";
 import {
@@ -22,6 +22,7 @@ import {
     type ApiAnswer,
 } from "../auth/testHelpers";
 import { SendMessageSection } from "./SendMessageSection";
+import { Toaster } from "./Toaster";
 
 const SEND_ROUTE = `POST /v1/users/${TEST_USERID}/messages`;
 const SESSION: Session = { token: TEST_TOKEN, username: TEST_USERNAME, userId: TEST_USERID, signedInAt: 1_800_000_000_000 };
@@ -43,12 +44,6 @@ function messageField(): HTMLElement
 {
     return screen.getByLabelText("Write your message:");
 }
-
-beforeEach(() =>
-{
-    // jsdom has no matchMedia, which react-hot-toast uses to check for reduced motion.
-    vi.stubGlobal("matchMedia", () => ({ matches: true }));
-});
 
 afterEach(() =>
 {
@@ -83,6 +78,17 @@ describe("SendMessageSection", () =>
             data: { title: "Dashboard", message: "Hello there", timestamp: expect.stringMatching(/^\d+$/) as string },
             wait: true,
         });
+    });
+
+    it("injects no style element, which the Content Security Policy would block", async () =>
+    {
+        renderSection(jsonResponse(200));
+        const user = userEvent.setup();
+
+        await user.type(messageField(), "Hello{Enter}");
+
+        expect(await screen.findByText("Message sent")).toBeInTheDocument();
+        expect(document.querySelector("style")).toBeNull();
     });
 
     it("clears the field after a success so another message can be sent", async () =>
