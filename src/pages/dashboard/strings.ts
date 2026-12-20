@@ -49,7 +49,7 @@ export const strings = defineStrings(
             submit: "Envoyer",
             submitting: "Envoi en cours...",
             success: "Message envoyé",
-            error: "Une erreur est survenu",
+            error: "Une erreur est survenue",
             prompt: "Écrire votre message:",
             message : {
                 title: "Tableau de bord",

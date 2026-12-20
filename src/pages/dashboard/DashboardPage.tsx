@@ -144,7 +144,7 @@ function DashboardContent({ session }: { readonly session: Session }): ReactElem
     return (
         <div className="space-y-8">
             <h1 className="text-3xl font-semibold tracking-tight">{text.heading}</h1>
-            <section aria-labelledby="account-heading" className="rounded-card border border-line bg-surface p-6">
+            <section aria-labelledby="message-heading" className="rounded-card border border-line bg-surface p-6">
                 <h2 className="text-lg font-semibold tracking-tight">{text.sendMessage.heading}</h2>
                 <br/>
 
