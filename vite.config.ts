@@ -7,7 +7,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
-const PAGES = ["index", "login", "register", "dashboard", "error", "404", "privacy-policy"] as const;
+const PAGES = ["index", "login", "register", "dashboard", "api", "error", "404", "privacy-policy"] as const;
 
 const INPUTS: Record<string, string> = Object.fromEntries(
     PAGES.map((page) => [page, resolve(import.meta.dirname, `${page}.html`)]),

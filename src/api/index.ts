@@ -22,3 +22,4 @@ export {
     type Unexpected,
     type ValidateResult,
 } from "./authApi";
+export { fetchOpenApi, openApiUrl, type OpenApiLanguage, type OpenApiResult } from "./openApi";
