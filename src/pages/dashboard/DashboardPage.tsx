@@ -144,8 +144,27 @@ function DashboardContent({ session }: { readonly session: Session }): ReactElem
     return (
         <div className="space-y-8">
             <h1 className="text-3xl font-semibold tracking-tight">{text.heading}</h1>
+            <section aria-labelledby="account-heading" className="rounded-card border border-line bg-surface p-6">
+                <h2 id="account-heading" className="text-lg font-semibold">{text.account}</h2>
+                <dl className="mt-3 flex flex-wrap items-baseline gap-x-2 text-ink-muted">
+                    <dt>{text.signedInAs}</dt>
+                    <dd className="font-medium text-ink">{session.username}</dd>
+                </dl>
+                <Button
+                    variant="secondary"
+                    className="mt-5"
+                    disabled={loggingOut}
+                    onClick={() =>
+                    {
+                        setLoggingOut(true);
+                        void signOut();
+                    }}
+                >
+                    {loggingOut ? text.loggingOut : text.logOut}
+                </Button>
+            </section>
             <section aria-labelledby="message-heading" className="rounded-card border border-line bg-surface p-6">
-                <h2 className="text-lg font-semibold tracking-tight">{text.sendMessage.heading}</h2>
+                <h2 id="message-heading" className="text-lg font-semibold tracking-tight">{text.sendMessage.heading}</h2>
                 <br/>
 
                 <form
@@ -175,25 +194,6 @@ function DashboardContent({ session }: { readonly session: Session }): ReactElem
                         {busy ? text.sendMessage.submitting : text.sendMessage.submit}
                     </Button>
                 </form>
-
-            </section>
-            <section aria-labelledby="account-heading" className="rounded-card border border-line bg-surface p-6">
-                <dl className="mt-3 flex flex-wrap items-baseline gap-x-2 text-ink-muted">
-                    <dt>{text.signedInAs}</dt>
-                    <dd className="font-medium text-ink">{session.username}</dd>
-                </dl>
-                <Button
-                    variant="secondary"
-                    className="mt-5"
-                    disabled={loggingOut}
-                    onClick={() =>
-                    {
-                        setLoggingOut(true);
-                        void signOut();
-                    }}
-                >
-                    {loggingOut ? text.loggingOut : text.logOut}
-                </Button>
             </section>
             <DeleteAccountSection session={session} />
         </div>
