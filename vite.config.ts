@@ -16,6 +16,12 @@ const INPUTS: Record<string, string> = Object.fromEntries(
 export default defineConfig({
     base: "/",
     plugins: [react(), tailwindcss()],
+    server: {
+        // The API refuses cross-origin requests from localhost, so the dev server forwards them.
+        proxy: {
+            "/v1": { target: "https://api.quikpu.sh", changeOrigin: true },
+        },
+    },
     build: {
         // Fonts and images must never become data: URLs, the CSP only allows data: for img-src.
         assetsInlineLimit: 0,
