@@ -18,6 +18,7 @@ export const commonStrings = defineStrings(
             features: "Features",
             howItWorks: "How it works",
             openSource: "Open source",
+            api: "API",
             github: "GitHub",
             openMenu: "Open menu",
             closeMenu: "Close menu",
@@ -33,6 +34,7 @@ export const commonStrings = defineStrings(
         },
         footer: {
             label: "Footer",
+            api: "API reference",
             privacyPolicy: "Privacy policy",
             sourceCode: "Source code",
             repositories: "GitHub repositories",
@@ -63,6 +65,7 @@ export const commonStrings = defineStrings(
             features: "Fonctionnalités",
             howItWorks: "Fonctionnement",
             openSource: "Code source ouvert",
+            api: "API",
             github: "GitHub",
             openMenu: "Ouvrir le menu",
             closeMenu: "Fermer le menu",
@@ -78,6 +81,7 @@ export const commonStrings = defineStrings(
         },
         footer: {
             label: "Pied de page",
+            api: "Référence de l'API",
             privacyPolicy: "Politique de confidentialité",
             sourceCode: "Code source",
             repositories: "Dépôts GitHub",

@@ -5,6 +5,7 @@
 import { type ReactElement } from "react";
 import { Container } from "../../components";
 import { useStrings } from "../../i18n";
+import { PAGE_PATHS } from "../../navigation";
 import { CodeTabs } from "./CodeTabs";
 import { CODE_SAMPLES } from "./codeSamples";
 import { strings } from "./strings";
@@ -37,6 +38,9 @@ export function CodeSection(): ReactElement
                 <p className="mt-4 text-sm text-ink-muted">
                     {text.responseLabel}{" "}
                     <code className="rounded bg-surface-raised px-1.5 py-0.5 font-mono text-ink">{text.responseStatus} {"{\"status\":\"accepted\"}"}</code>
+                </p>
+                <p className="mt-4 text-sm">
+                    <a className="text-accent underline underline-offset-4 hover:text-ink" href={PAGE_PATHS.api}>{text.apiReference}</a>
                 </p>
             </Container>
         </section>

@@ -63,7 +63,7 @@ export function Header(): ReactElement
 
                 <button
                     type="button"
-                    className="inline-flex size-10 items-center justify-center rounded-control border border-line-strong text-ink md:hidden"
+                    className="inline-flex size-10 items-center justify-center rounded-control border border-line-strong text-ink lg:hidden"
                     aria-expanded={open}
                     aria-controls={MENU_ID}
                     aria-label={open ? common.nav.closeMenu : common.nav.openMenu}
@@ -81,20 +81,21 @@ export function Header(): ReactElement
                     id={MENU_ID}
                     className={classNames(
                         "absolute inset-x-0 top-full flex-col gap-4 border-b border-line bg-canvas p-4",
-                        "md:static md:flex md:flex-1 md:flex-row md:items-center md:justify-between md:border-0 md:bg-transparent md:p-0",
+                        "lg:static lg:flex lg:flex-1 lg:flex-row lg:items-center lg:justify-between lg:border-0 lg:bg-transparent lg:p-0",
                         open ? "flex" : "hidden",
                     )}
                 >
                     <nav aria-label={common.nav.label}>
-                        <ul className="flex flex-col gap-1 md:flex-row md:items-center md:justify-center md:pl-6">
+                        <ul className="flex flex-col gap-1 lg:flex-row lg:items-center lg:justify-center lg:pl-6">
                             <li><a className={LINK_CLASSES} href={SECTION_LINKS.features}>{common.nav.features}</a></li>
                             <li><a className={LINK_CLASSES} href={SECTION_LINKS.howItWorks}>{common.nav.howItWorks}</a></li>
                             <li><a className={LINK_CLASSES} href={SECTION_LINKS.openSource}>{common.nav.openSource}</a></li>
+                            <li><a className={LINK_CLASSES} href={PAGE_PATHS.api}>{common.nav.api}</a></li>
                             <li><a className={LINK_CLASSES} href={EXTERNAL_LINKS.github} rel="noopener noreferrer">{common.nav.github}</a></li>
                         </ul>
                     </nav>
 
-                    <div className="flex flex-col gap-3 md:flex-row md:items-center">
+                    <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
                         <LanguageSwitcher />
                         {session === null
                             ? (

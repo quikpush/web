@@ -8,6 +8,7 @@ export const PAGE_PATHS = {
     login: "/login.html",
     register: "/register.html",
     dashboard: "/dashboard.html",
+    api: "/api.html",
     error: "/error.html",
     privacyPolicy: "/privacy-policy.html",
 } as const;

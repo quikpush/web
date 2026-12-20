@@ -28,6 +28,7 @@ export function Footer(): ReactElement
                     </p>
                 </div>
                 <nav aria-label={common.footer.label} className="flex flex-col gap-2 text-sm">
+                    <a className={LINK_CLASSES} href={PAGE_PATHS.api}>{common.footer.api}</a>
                     <a className={LINK_CLASSES} href={PAGE_PATHS.privacyPolicy}>{common.footer.privacyPolicy}</a>
                     <a className={LINK_CLASSES} href={EXTERNAL_LINKS.web} rel="noopener noreferrer">{common.footer.sourceCode}</a>
                 </nav>

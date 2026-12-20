@@ -14,6 +14,7 @@ QuikPush API; it has no backend of its own.
 | Page | Purpose |
 |------|---------|
 | `index.html` | Landing page |
+| `api.html` | API reference, read from the OpenAPI file of the server |
 | `login.html` | Sign in |
 | `register.html` | Create an account |
 | `dashboard.html` | The signed-in account, log out and account deletion |
@@ -91,6 +92,9 @@ The API at `VITE_API_BASE_URL` must answer cross-origin requests from
 - Allowed headers: `Authorization` and `Content-Type`
 - No credentials: the site never sends cookies
 
+The push server does this for the origins in `allowed_origins` of its `server.toml`, which
+is empty by default. Its OpenAPI files can be read from any origin.
+
 It uses these endpoints:
 
 | Endpoint | Used for |
@@ -100,6 +104,7 @@ It uses these endpoints:
 | `POST /v1/auth/logout` | Log out |
 | `POST /v1/auth/validate` | Check a stored session when the dashboard opens |
 | `DELETE /v1/users/me` | Delete the account |
+| `GET /openapi.yaml`, `GET /openapi.fr.yaml` | Show the API reference in English or French |
 
 ## Privacy policy
 
