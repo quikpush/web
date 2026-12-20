@@ -4,6 +4,8 @@
 #   CI       one result for branch protection to require
 #   deploy   master pushes update the 'latest' prerelease with the built site; vX.Y.Z tags on master
 #            create a draft Release
+#   GitLab   publishing a release triggers the GitLab pipeline that deploys it to the server
+#            (nothing is rebuilt on a release)
 name: CI
 
 on:
@@ -15,8 +17,11 @@ on:
   pull_request:
     branches:
       - master
+  release:
+    types:
+      - released
 
-# A new push to a pull request cancels its previous run. Runs on master and on tags always finish.
+# A new push to a pull request cancels its previous run. Runs on master, on tags and on releases always finish.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -27,6 +32,7 @@ permissions:
 jobs:
   build:
     name: Lint, test and build
+    if: github.event_name != 'release'
     runs-on: ubuntu-24.04
     steps:
       - name: Check out
@@ -97,7 +103,7 @@ jobs:
     name: CI
     runs-on: ubuntu-24.04
     needs: build
-    if: always()
+    if: always() && github.event_name != 'release'
     steps:
       - name: Require every job to pass
         run: test "${{ needs.build.result }}" = "success"
@@ -153,3 +159,24 @@ jobs:
         env:
           TAG: ${{ github.ref_name }}
         run: gh release create "$TAG" release/* --draft --verify-tag --generate-notes --title "$TAG"
+
+  # GitLab deploys the newest published release. GITLAB_TRIGGER_URL is
+  # https://<gitlab>/api/v4/projects/<id>/trigger/pipeline.
+  gitlab:
+    name: Trigger the GitLab deployment
+    if: github.event_name == 'release'
+    runs-on: ubuntu-24.04
+    permissions: {}
+
+    steps:
+      - name: Start the pipeline
+        shell: bash
+        env:
+          TOKEN: ${{ secrets.GITLAB_TRIGGER_TOKEN }}
+          URL: ${{ secrets.GITLAB_TRIGGER_URL }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --output /dev/null \
+              --form-string "token=$TOKEN" \
+              --form-string "ref=master" \
+              "$URL"

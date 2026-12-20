@@ -70,7 +70,8 @@ script or style, no remote assets and no `style` attributes. Fonts are self-host
    (https://github.com/quikpush/web/releases/tag/latest): extract it into
    `/var/www/quikpu.sh`. Or build the site locally and copy `dist/` there.
    Pushing a `vX.Y.Z` tag on `master`, matching the version in `package.json`, creates a
-   draft release with the same package.
+   draft release with the same package. Publishing the draft release triggers the GitLab
+   pipeline that deploys it to the server.
 2. Enable the modules and the virtual host, which is in
    [deploy/apache/quikpu.sh.conf](deploy/apache/quikpu.sh.conf):
 
