@@ -1,0 +1,145 @@
+# Release a pull request: comment "/release patch|minor|major|X.Y.Z" on it.
+name: Release
+
+on:
+  issue_comment:
+    types:
+      - created
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  release:
+    name: Bump, merge and tag
+    if: >-
+      github.event.issue.pull_request &&
+      github.event.issue.state == 'open' &&
+      startsWith(github.event.comment.body, '/release ')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    env:
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.issue.number }}
+      ACTOR: ${{ github.event.comment.user.login }}
+
+    steps:
+      - name: Check the request
+        id: request
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BODY: ${{ github.event.comment.body }}
+        run: |
+          set -euo pipefail
+          permission="$(gh api "repos/$GH_REPO/collaborators/$ACTOR/permission" --jq .permission)"
+          if [ "$permission" != "admin" ] && [ "$permission" != "write" ]; then
+              echo "::error::$ACTOR cannot release."
+              exit 1
+          fi
+
+          read -r _ bump _ <<< "${BODY//$'\r'/}"
+          if ! [[ "$bump" =~ ^(patch|minor|major|[0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+              echo "::error::Use /release patch, minor, major or X.Y.Z."
+              exit 1
+          fi
+
+          pr="$(gh pr view "$PR" --json headRefName,baseRefName,isCrossRepository)"
+          if [ "$(jq -r .isCrossRepository <<< "$pr")" != "false" ] \
+              || [ "$(jq -r .baseRefName <<< "$pr")" != "master" ]; then
+              echo "::error::Only pull requests from this repository into master can be released."
+              exit 1
+          fi
+
+          echo "bump=$bump" >> "$GITHUB_OUTPUT"
+          echo "branch=$(jq -r .headRefName <<< "$pr")" >> "$GITHUB_OUTPUT"
+
+      # Pushes made with GITHUB_TOKEN do not start CI, so an app token is needed.
+      - name: Get the app token
+        id: app
+        uses: actions/create-github-app-token@v3.5.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+      - name: Check out the branch
+        uses: actions/checkout@v7
+        with:
+          ref: refs/heads/${{ steps.request.outputs.branch }}
+          token: ${{ steps.app.outputs.token }}
+
+      # Counts from the version on master, so running it again does not bump twice.
+      - name: Bump the version
+        id: bump
+        shell: bash
+        env:
+          BUMP: ${{ steps.request.outputs.bump }}
+          BRANCH: ${{ steps.request.outputs.branch }}
+          ACTOR_ID: ${{ github.event.comment.user.id }}
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin master
+          current="$(git show FETCH_HEAD:package.json | jq -r .version)"
+          npm version "$current" --allow-same-version --no-git-tag-version --ignore-scripts
+          npm version "$BUMP" --allow-same-version --no-git-tag-version --ignore-scripts
+          version="$(jq -r .version package.json)"
+
+          if [ -n "$(git ls-remote origin "refs/tags/v$version")" ]; then
+              echo "::error::Tag v$version already exists."
+              exit 1
+          fi
+
+          if ! git diff --quiet; then
+              git config user.name "$ACTOR"
+              git config user.email "$ACTOR_ID+$ACTOR@users.noreply.github.com"
+              git commit -m "Bump version to $version" -- package.json package-lock.json
+              git push origin "HEAD:refs/heads/$BRANCH"
+          fi
+
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for CI
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          SHA: ${{ steps.bump.outputs.sha }}
+        run: |
+          set -euo pipefail
+          for _ in $(seq 120); do
+              result="$(gh api "repos/$GH_REPO/commits/$SHA/check-runs?check_name=CI" \
+                  --jq '.check_runs[0].conclusion // ""')"
+              case "$result" in
+                  success) exit 0 ;;
+                  "") sleep 10 ;;
+                  *) echo "::error::CI result: $result"; exit 1 ;;
+              esac
+          done
+          echo "::error::CI did not finish within 20 minutes."
+          exit 1
+
+      # --match-head-commit refuses the merge if someone pushed after the bump.
+      - name: Merge and tag
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          SHA: ${{ steps.bump.outputs.sha }}
+          VERSION: ${{ steps.bump.outputs.version }}
+        run: |
+          set -euo pipefail
+          gh pr merge "$PR" --squash --match-head-commit "$SHA"
+          merged="$(gh pr view "$PR" --json mergeCommit --jq .mergeCommit.oid)"
+          gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/v$VERSION" -f sha="$merged"
+          gh pr comment "$PR" --body "Merged and tagged v$VERSION."
+
+      - name: Report a failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh pr comment "$PR" --body "Release failed: $RUN_URL"
