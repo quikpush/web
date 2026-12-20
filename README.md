@@ -66,7 +66,9 @@ script or style, no remote assets and no `style` attributes. Fonts are self-host
 
 ## Deploy
 
-1. Build the site, then copy `dist/` to `/var/www/quikpu.sh` on the server.
+1. CI publishes the build of `master` as `quikpush-web.tar.gz` in the `latest` prerelease
+   (https://github.com/quikpush/web/releases/tag/latest): extract it into
+   `/var/www/quikpu.sh`. Or build the site locally and copy `dist/` there.
 2. Enable the modules and the virtual host, which is in
    [deploy/apache/quikpu.sh.conf](deploy/apache/quikpu.sh.conf):
 

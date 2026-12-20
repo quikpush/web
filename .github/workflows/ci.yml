@@ -2,17 +2,21 @@
 #
 #   build    npm ci, lint, typecheck, test and build
 #   CI       one result for branch protection to require
+#   deploy   master pushes update the 'latest' prerelease with the built site
 name: CI
 
 on:
+  push:
+    branches:
+      - master
   pull_request:
     branches:
       - master
 
-# A new push to a pull request cancels its previous run.
+# A new push to a pull request cancels its previous run. Runs on master always finish.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -46,6 +50,27 @@ jobs:
       - name: Build
         run: npm run build
 
+      # The contents of dist/ go at the archive root, so it can be extracted straight into the web root.
+      - name: Package
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          set -euo pipefail
+          staging="$RUNNER_TEMP/package"
+          mkdir -p "$staging"
+          cp -r dist/. "$staging/"
+          cp LICENSE NOTICE "$staging/"
+          tar -czf "$RUNNER_TEMP/quikpush-web.tar.gz" -C "$staging" .
+
+      - name: Upload release asset
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-quikpush-web.tar.gz
+          path: ${{ runner.temp }}/quikpush-web.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
   ci:
     name: CI
     runs-on: ubuntu-24.04
@@ -54,3 +79,47 @@ jobs:
     steps:
       - name: Require every job to pass
         run: test "${{ needs.build.result }}" = "success"
+
+  deploy:
+    name: Deploy
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Download release assets
+        uses: actions/download-artifact@v8
+        with:
+          pattern: release-*
+          path: release
+          merge-multiple: true
+
+      # The 'latest' tag is moved to this commit and its prerelease assets replaced. A run whose
+      # commit is no longer the tip of master skips this, so an older run cannot overwrite a
+      # newer one.
+      - name: Update the rolling 'latest' prerelease
+        shell: bash
+        run: |
+          set -euo pipefail
+          tip="$(git ls-remote origin refs/heads/master | cut -f1)"
+          if [ "$tip" != "$GITHUB_SHA" ]; then
+              echo "master moved on to $tip; not publishing $GITHUB_SHA."
+              exit 0
+          fi
+
+          git push --force origin "$GITHUB_SHA:refs/tags/latest"
+
+          notes="Rolling build of master at $GITHUB_SHA. Replaced on every push to master."
+          if gh release view latest > /dev/null 2>&1; then
+              gh release edit latest --prerelease --title "Latest master build" --notes "$notes"
+              gh release upload latest release/* --clobber
+          else
+              gh release create latest release/* --prerelease --verify-tag --title "Latest master build" --notes "$notes"
+          fi
