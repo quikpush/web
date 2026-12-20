@@ -95,7 +95,7 @@ function LoginContent(): ReactElement
         switch (result.kind)
         {
             case "success":
-                if (startSession(result.username, result.sessionToken))
+                if (startSession(result.username, result.sessionToken, result.identityId))
                 {
                     // The page is being left. Stay busy so the form cannot be sent twice.
                     return;

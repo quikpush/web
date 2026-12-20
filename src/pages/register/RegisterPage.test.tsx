@@ -9,6 +9,7 @@ import { NOTICE_STORAGE_KEY, saveSession } from "../../session";
 import {
     TEST_TOKEN,
     TEST_USERNAME,
+    TEST_USERID,
     bodyOfCall,
     callsTo,
     deferred,
@@ -257,7 +258,7 @@ describe("RegisterPage submit", () =>
     it("redirects a signed-in visitor without showing the form", async () =>
     {
         const assign = spyOnNavigation();
-        saveSession(TEST_USERNAME, TEST_TOKEN);
+        saveSession(TEST_USERNAME, TEST_TOKEN, TEST_USERID);
         renderPage(<RegisterPage />);
 
         expect(screen.queryByLabelText("Username")).toBeNull();

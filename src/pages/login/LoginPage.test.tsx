@@ -9,6 +9,7 @@ import { NOTICE_STORAGE_KEY, SESSION_STORAGE_KEY, readSession, saveSession, setN
 import {
     TEST_TOKEN,
     TEST_USERNAME,
+    TEST_USERID,
     bodyOfCall,
     callsTo,
     deferred,
@@ -201,7 +202,7 @@ describe("LoginPage", () =>
     it("redirects a signed-in visitor without showing the form", async () =>
     {
         const assign = spyOnNavigation();
-        saveSession(TEST_USERNAME, TEST_TOKEN);
+        saveSession(TEST_USERNAME, TEST_TOKEN, TEST_USERID);
         renderPage(<LoginPage />);
 
         expect(screen.queryByLabelText("Username")).toBeNull();

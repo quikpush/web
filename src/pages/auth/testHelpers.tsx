@@ -14,6 +14,9 @@ export const TEST_TOKEN = "tok-secret-0123456789";
 /** @brief The username used by the tests. */
 export const TEST_USERNAME = "alice";
 
+/** @brief The username used by the tests. */
+export const TEST_USERID = "292c30fe-d2b4-4f0c-9b2c-2f29f2db23e3";
+
 /** @brief What the fake API answers: a response, a pending promise, or an error to simulate a network failure. */
 export type ApiAnswer = Response | Promise<Response> | Error;
 

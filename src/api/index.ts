@@ -3,9 +3,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 export {
-    DEFAULT_API_BASE_URL,
-    REQUEST_TIMEOUT_MS,
-    apiBaseUrl,
     deleteAccount,
     login,
     logout,
@@ -18,8 +15,13 @@ export {
     type RegisterResult,
     type Rejected,
     type Unauthorized,
-    type Unavailable,
-    type Unexpected,
     type ValidateResult,
 } from "./authApi";
+export {
+    DEFAULT_API_BASE_URL,
+    REQUEST_TIMEOUT_MS,
+    apiBaseUrl,
+    type Unavailable,
+    type Unexpected,
+} from "./send"
 export { fetchOpenApi, openApiUrl, type OpenApiLanguage, type OpenApiResult } from "./openApi";
