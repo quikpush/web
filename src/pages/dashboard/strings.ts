@@ -34,6 +34,20 @@ export const strings = defineStrings(
             submitting: "Deleting...",
             rejected: "The account could not be deleted. Try again later.",
         },
+        tabs : {
+            label: "Dashboard sections",
+            overview: "Overview",
+            send: "Send",
+            keys: "API keys",
+            devices: "Devices",
+            account: "Account",
+        },
+        listDevices: {
+            deviceName: "Device Name",
+            platform: "Platform",
+            hash: "Hash",
+            lastSeen: "Last Seen",
+        },
     },
     {
         title: "Tableau de bord | QuikPush",
@@ -62,6 +76,20 @@ export const strings = defineStrings(
             submit: "Supprimer mon compte",
             submitting: "Suppression en cours...",
             rejected: "Le compte n'a pas pu être supprimé. Réessayez plus tard.",
+        },
+        tabs : {
+            label: "Sections du tableau de bord",
+            overview: "Accueil",
+            send: "Envoyer",
+            keys: "Clés d'API",
+            devices: "Appareils",
+            account: "Compte",
+        },
+        listDevices: {
+            deviceName: "Nom d'Appareil",
+            platform: "Platforme",
+            hash: "Hash",
+            lastSeen: "Dernière fois vu",
         },
     },
 );
