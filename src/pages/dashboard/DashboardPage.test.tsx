@@ -4,7 +4,7 @@
 
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { NOTICE_STORAGE_KEY, SESSION_STORAGE_KEY, readSession, saveSession } from "../../session";
 import {
     TEST_TOKEN,
@@ -22,7 +22,16 @@ import {
 } from "../auth/testHelpers";
 import { DashboardPage } from "./DashboardPage";
 
-const VALID_SESSION: ApiRoutes = { "POST /v1/auth/validate": jsonResponse(200) };
+const VALID_SESSION: ApiRoutes = {
+    "POST /v1/auth/validate": jsonResponse(200),
+    "GET /v1/devices": jsonResponse(200, { devices: [] }),
+};
+
+beforeEach(() =>
+{
+    // The selected tab is kept in the URL hash, which would otherwise carry over to the next test.
+    window.history.replaceState(null, "", window.location.pathname);
+});
 
 function noticeOnNextPage(): unknown
 {
@@ -39,6 +48,7 @@ function signInAndRender(routes: ApiRoutes): ReturnType<typeof mockApi>
 
 async function showDeleteSection(): Promise<void>
 {
+    await userEvent.click(await screen.findByRole("tab", { name: "Account" }));
     await screen.findByRole("heading", { level: 2, name: "Delete account" });
 }
 
@@ -184,7 +194,7 @@ describe("DashboardPage delete account", () =>
             expect(assign).toHaveBeenCalledWith("/index.html");
         });
         expect(callsTo(api, "DELETE /v1/users/me")).toBe(1);
-        expect(headerOfCall(api, 1, "Authorization")).toBe(`Bearer ${TEST_TOKEN}`);
+        expect(headerOfCall(api, 2, "Authorization")).toBe(`Bearer ${TEST_TOKEN}`);
         expect(window.localStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();
         expect(noticeOnNextPage()).toEqual({ kind: "account-deleted" });
         expectNoSecretsInUrls(assign, [TEST_TOKEN, TEST_USERNAME]);
