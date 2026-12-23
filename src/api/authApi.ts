@@ -73,7 +73,7 @@ function fieldOf(body: unknown, name: string): string | null
  * @brief Maps a status that is not a success to a failure.
  * @returns Unavailable for 5xx, rejected for 4xx, unexpected for anything else.
  */
-function failureOf(raw: { readonly status: number; readonly body: unknown }): ApiFailure
+export function failureOf(raw: { readonly status: number; readonly body: unknown }): ApiFailure
 {
     if (raw.status >= 500 && raw.status <= 599)
     {
