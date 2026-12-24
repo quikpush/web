@@ -48,6 +48,15 @@ export const strings = defineStrings(
             hash: "Hash",
             lastSeen: "Last Seen",
         },
+        api : {
+            heading: "Access Tokens",
+            addNewHeader: "Add new a new access token",
+            description: "These are fine-grained, application or account-scoped tokens suitable for API use.",
+            createButton: "Generate new token",
+            deleteModalTitle: "Are you sure you want to delete this token?",
+            deleteModalDescription: "Any applications or scripts using this token will no longer be able to access the QuikPush API. You cannot undo this action.",
+            deleteModalConfirm: "I understand, delete this token"
+        }
     },
     {
         title: "Tableau de bord | QuikPush",
@@ -91,5 +100,14 @@ export const strings = defineStrings(
             hash: "Hash",
             lastSeen: "Dernière fois vu",
         },
+        api : {
+            heading: "Jetons d'accès",
+            addNewHeader: "Ajouter une nouvelle clé d'API",
+            description: "Ce sont des jetons d'accès précise, délimité par application ou compte pour utilisation avec l'API.",
+            createButton: "Générer une nouvelle jeton",
+            deleteModalTitle: "Est-ce que vous êtes certain que vous aimeriez effacer cet jeton?",
+            deleteModalDescription: "N'importe quel applications ou scripts qui utilise cet jeton ne sera plus capable d'acceder l'API de QuikPush. Vous ne pouvez pas annuler cette action une fois complété.",
+            deleteModalConfirm: "I understand, delete this token",
+        }
     },
 );

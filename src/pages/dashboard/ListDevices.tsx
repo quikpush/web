@@ -38,7 +38,7 @@ async function sha256(message: string): Promise<string>
  * @brief Permanently deletes the signed-in account.
  * @param token The session token.
  */
-async function getDevices(token: string): Promise<GetDevicesResult>
+export async function getDevices(token: string): Promise<GetDevicesResult>
 {
     const raw = await send("GET", "/v1/devices", { token });
     if (raw.kind === "unavailable")
