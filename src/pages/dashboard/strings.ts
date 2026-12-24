@@ -55,8 +55,8 @@ export const strings = defineStrings(
             createButton: "Generate new token",
             deleteModalTitle: "Are you sure you want to delete this token?",
             deleteModalDescription: "Any applications or scripts using this token will no longer be able to access the QuikPush API. You cannot undo this action.",
-            deleteModalConfirm: "I understand, delete this token"
-        }
+            deleteModalConfirm: "I understand, delete this token",
+        },
     },
     {
         title: "Tableau de bord | QuikPush",
@@ -108,6 +108,6 @@ export const strings = defineStrings(
             deleteModalTitle: "Est-ce que vous êtes certain que vous aimeriez effacer cet jeton?",
             deleteModalDescription: "N'importe quel applications ou scripts qui utilise cet jeton ne sera plus capable d'acceder l'API de QuikPush. Vous ne pouvez pas annuler cette action une fois complété.",
             deleteModalConfirm: "I understand, delete this token",
-        }
+        },
     },
 );

@@ -52,16 +52,16 @@ function AccessTokens({ session }: { readonly session: Session }): ReactElement
     {
         return (
             <LoadingIndicator />
-        )
+        );
     }
 
-    function handleDeleteToken()
+    function handleDeleteToken(): void
     {
         console.log("Delete token");
         setOpen(false);
     }
 
-    function onDisplayDeleteModal()
+    function onDisplayDeleteModal(): void
     {
         setOpen(true);
     }
@@ -70,30 +70,33 @@ function AccessTokens({ session }: { readonly session: Session }): ReactElement
         <div>
             <Modal
                 open={open}
-                onClose={() => { setOpen(false); }}
+                onClose={() =>
+                {
+                    setOpen(false);
+                }}
                 title={text.api.deleteModalTitle}
                 description={text.api.deleteModalDescription}
                 footer={
-                    <Button 
-                        variant="danger" 
+                    <Button
+                        variant="danger"
                         onClick={handleDeleteToken}>
-                            {text.api.deleteModalConfirm}
+                        {text.api.deleteModalConfirm}
                     </Button>
                 }
             />
-        <ul className="divide-y divide-line rounded-control border border-line">
-            {devices.map((device) => (
-                <li className="flex items-center justify-between gap-4 p-4">
-                    <div>
-                        <h2 className="font-semibold">{device.name}</h2>
-                        <p className="text-sm text-ink-muted">Never used • Expires on Thu, Dec 31 2026</p>
-                    </div>
-                    <Button variant="danger" onClick={onDisplayDeleteModal}>Delete</Button>
-                </li>
-            ))}
-        </ul>
+            <ul className="divide-y divide-line rounded-control border border-line">
+                {devices.map((device) => (
+                    <li className="flex items-center justify-between gap-4 p-4">
+                        <div>
+                            <h2 className="font-semibold">{device.name}</h2>
+                            <p className="text-sm text-ink-muted">Never used • Expires on Thu, Dec 31 2026</p>
+                        </div>
+                        <Button variant="danger" onClick={onDisplayDeleteModal}>Delete</Button>
+                    </li>
+                ))}
+            </ul>
         </div>
-    )
+    );
 }
 
 export function ListApiKeysSection({ session }: { readonly session: Session }): ReactElement
@@ -101,16 +104,16 @@ export function ListApiKeysSection({ session }: { readonly session: Session }): 
     const text = useStrings(strings);
     const [open, setOpen] = useState(false);
 
-    function handleCreate()
+    function handleCreate(): void
     {
         setOpen(false);
     }
 
-    function onClick()
+    function onClick(): void
     {
         setOpen(true);
     }
-    
+
     return (
         <section aria-labelledby="account-heading" className="rounded-card border border-line bg-surface p-6">
             <div className="flex items-center justify-between gap-4">
@@ -137,7 +140,10 @@ export function ListApiKeysSection({ session }: { readonly session: Session }): 
 
             <Modal
                 open={open}
-                onClose={() => { setOpen(false); }}
+                onClose={() =>
+                {
+                    setOpen(false);
+                }}
                 title={text.api.addNewHeader}
                 description={text.api.description}
                 footer={<Button onClick={handleCreate}>{text.api.createButton}</Button>}
