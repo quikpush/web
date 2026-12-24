@@ -13,6 +13,7 @@ export const commonStrings = defineStrings(
         brand: "QuikPush",
         skipToContent: "Skip to main content",
         loading: "Loading",
+        close: "Close",
         nav: {
             label: "Main navigation",
             features: "Features",
@@ -60,6 +61,7 @@ export const commonStrings = defineStrings(
         brand: "QuikPush",
         skipToContent: "Passer au contenu principal",
         loading: "Chargement",
+        close: "Fermer",
         nav: {
             label: "Navigation principale",
             features: "Fonctionnalités",

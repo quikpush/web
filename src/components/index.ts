@@ -12,5 +12,6 @@ export { LanguageSwitcher } from "./LanguageSwitcher";
 export { Layout, type LayoutProps } from "./Layout";
 export { LoadingIndicator, type LoadingIndicatorProps } from "./LoadingIndicator";
 export { Logo, LogoMark, type LogoProps } from "./Logo";
+export { Modal, type ModalProps, type ModalSize } from "./Modal";
 export { NoticeAlert, type NoticeAlertProps } from "./NoticeAlert";
 export { TextField, type TextFieldProps } from "./TextField";
