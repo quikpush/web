@@ -4,6 +4,7 @@
 
 export { Alert, type AlertProps, type AlertVariant } from "./Alert";
 export { Button, LinkButton, buttonClasses, type ButtonProps, type ButtonSize, type ButtonVariant, type LinkButtonProps } from "./Button";
+export { Checkbox, type CheckboxProps } from "./Checkbox";
 export { classNames } from "./classNames";
 export { Container, type ContainerProps, type ContainerWidth } from "./Container";
 export { Footer } from "./Footer";
