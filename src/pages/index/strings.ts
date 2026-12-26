@@ -8,12 +8,12 @@ import { defineStrings } from "../../i18n";
 export const strings = defineStrings(
     {
         title: "QuikPush | Push notifications with one HTTP call",
-        description: "QuikPush is an open source push notification service with end-to-end encryption. Send an encrypted message from your backend with one HTTP call and get it as a notification on your Android phone.",
+        description: "QuikPush is an open source push notification service. Send a message from your backend with one HTTP call and get it as a notification on your Android phone.",
         hero: {
             badge: "Early development",
             titleLine1: "Push notifications",
             titleLine2: "with a single HTTP call.",
-            subtitle: "Send a message from any backend and get it as a notification in the QuikPush Android app. End-to-end encrypted, open source and self-hostable.",
+            subtitle: "Send a message from any backend and get it as a notification in the QuikPush Android app. Open source and self-hostable.",
             createAccount: "Create account",
             viewOnGithub: "View on GitHub",
             phoneCaption: "Example notifications, for illustration.",
@@ -27,15 +27,15 @@ export const strings = defineStrings(
         },
         code: {
             heading: "Send a push in one request",
-            intro: "Your backend encrypts the data, then calls the push server with the API key and the user id. Pick your language.",
+            intro: "Your backend calls the push server with the API key and the user id. Pick your language.",
             tabsLabel: "Code sample language",
             copy: "Copy",
             copied: "Copied",
             copyFailed: "Copy failed",
             copyLabel: "Copy the code sample",
             apiReference: "See the full API reference",
-            placeholders: "Replace <user-uuid> and <session-token> with your own values. In the samples, encrypt() stands for the end-to-end encryption step. It is a placeholder and is not available yet.",
-            dataNote: "The whole data object is encrypted before it is sent. Every value in data is a string, and what you send in data may hold up to 4096 bytes in all after encryption. After decrypting, the Android app reads title, message, priority and channel.",
+            placeholders: "Replace <user-uuid> and <session-token> with your own values.",
+            dataNote: "Every value in data is a string, and all keys and values together may hold up to 4096 bytes. The Android app reads title, message, priority and channel.",
             responseLabel: "On success the server answers",
             responseStatus: "202",
         },
@@ -44,15 +44,15 @@ export const strings = defineStrings(
             steps: [
                 {
                     title: "Your backend",
-                    body: "Your code encrypts the message, then sends one HTTP request with an API key to the push server, for the user you want to notify.",
+                    body: "Your code sends one HTTP request with an API key to the push server, for the user you want to notify.",
                 },
                 {
                     title: "QuikPush",
-                    body: "The push server accepts the encrypted message and delivers it through Firebase Cloud Messaging to every device registered for that user. It cannot read the message.",
+                    body: "The push server accepts the message and delivers it through Firebase Cloud Messaging to every device registered for that user.",
                 },
                 {
                     title: "Your devices",
-                    body: "The Android app decrypts the message, shows it as a notification and keeps it in a searchable list.",
+                    body: "The Android app shows the message as a notification and keeps it in a searchable list.",
                 },
             ],
         },
@@ -62,10 +62,6 @@ export const strings = defineStrings(
             statusTitle: "Android works now. iOS is not there yet.",
             statusBody: "Pushes are delivered to Android devices. iOS devices can register, but they are not sent to yet. QuikPush is in early development and the API may still change.",
             items: [
-                {
-                    title: "End-to-end encryption",
-                    body: "Your backend encrypts the whole data object, and only your devices can decrypt it: QuikPush, Google, Apple and Cloudflare cannot read it. It is on by default, and the app refuses notifications that are not encrypted.",
-                },
                 {
                     title: "Channels",
                     body: "Group messages by channel, such as deploys or servers, and filter the list by channel.",
@@ -118,12 +114,12 @@ export const strings = defineStrings(
     },
     {
         title: "QuikPush | Des notifications push en un seul appel HTTP",
-        description: "QuikPush est un service de notifications push à code source ouvert, avec chiffrement de bout en bout. Envoyez un message chiffré depuis votre serveur avec un seul appel HTTP et recevez-le comme notification sur votre téléphone Android.",
+        description: "QuikPush est un service de notifications push à code source ouvert. Envoyez un message depuis votre serveur avec un seul appel HTTP et recevez-le comme notification sur votre téléphone Android.",
         hero: {
             badge: "En début de développement",
             titleLine1: "Des notifications push",
             titleLine2: "en un seul appel HTTP.",
-            subtitle: "Envoyez un message depuis n'importe quel serveur et recevez-le comme notification dans l'application Android QuikPush. Chiffrement de bout en bout, code source ouvert et auto-hébergeable.",
+            subtitle: "Envoyez un message depuis n'importe quel serveur et recevez-le comme notification dans l'application Android QuikPush. Code source ouvert et auto-hébergeable.",
             createAccount: "Créer un compte",
             viewOnGithub: "Voir sur GitHub",
             phoneCaption: "Exemples de notifications, à titre d'illustration.",
@@ -137,15 +133,15 @@ export const strings = defineStrings(
         },
         code: {
             heading: "Envoyez une notification en une requête",
-            intro: "Votre serveur chiffre les données, puis appelle le serveur de notifications avec la clé d'API et l'identifiant de l'utilisateur. Choisissez votre langage.",
+            intro: "Votre serveur appelle le serveur de notifications avec la clé d'API et l'identifiant de l'utilisateur. Choisissez votre langage.",
             tabsLabel: "Langage de l'exemple de code",
             copy: "Copier",
             copied: "Copié",
             copyFailed: "Échec de la copie",
             copyLabel: "Copier l'exemple de code",
             apiReference: "Consulter la référence complète de l'API",
-            placeholders: "Remplacez <user-uuid> et <session-token> par vos propres valeurs. Dans les exemples, encrypt() représente l'étape de chiffrement de bout en bout. C'est un substitut, qui n'est pas encore disponible.",
-            dataNote: "L'objet data au complet est chiffré avant son envoi. Chaque valeur de data est une chaîne de caractères, et ce que vous envoyez dans data peut contenir 4096 octets au total après le chiffrement. Une fois le message déchiffré, l'application Android lit title, message, priority et channel.",
+            placeholders: "Remplacez <user-uuid> et <session-token> par vos propres valeurs.",
+            dataNote: "Chaque valeur de data est une chaîne de caractères, et l'ensemble des clés et des valeurs peut contenir jusqu'à 4096 octets. L'application Android lit title, message, priority et channel.",
             responseLabel: "En cas de succès, le serveur répond",
             responseStatus: "202",
         },
@@ -154,15 +150,15 @@ export const strings = defineStrings(
             steps: [
                 {
                     title: "Votre serveur",
-                    body: "Votre code chiffre le message, puis envoie une requête HTTP avec une clé d'API au serveur de notifications, pour l'utilisateur à avertir.",
+                    body: "Votre code envoie une requête HTTP avec une clé d'API au serveur de notifications, pour l'utilisateur à avertir.",
                 },
                 {
                     title: "QuikPush",
-                    body: "Le serveur accepte le message chiffré et le transmet par Firebase Cloud Messaging à chaque appareil enregistré pour cet utilisateur. Il ne peut pas lire le message.",
+                    body: "Le serveur accepte le message et le transmet par Firebase Cloud Messaging à chaque appareil enregistré pour cet utilisateur.",
                 },
                 {
                     title: "Vos appareils",
-                    body: "L'application Android déchiffre le message, l'affiche comme notification et le conserve dans une liste où l'on peut faire des recherches.",
+                    body: "L'application Android affiche le message comme notification et le conserve dans une liste où l'on peut faire des recherches.",
                 },
             ],
         },
@@ -172,10 +168,6 @@ export const strings = defineStrings(
             statusTitle: "Android fonctionne déjà. Pas encore iOS.",
             statusBody: "Les notifications sont livrées aux appareils Android. Les appareils iOS peuvent s'enregistrer, mais aucune notification ne leur est envoyée pour l'instant. QuikPush est en début de développement et l'API peut encore changer.",
             items: [
-                {
-                    title: "Chiffrement de bout en bout",
-                    body: "Votre serveur chiffre l'objet data au complet, et seuls vos appareils peuvent le déchiffrer : QuikPush, Google, Apple et Cloudflare ne peuvent pas le lire. Le chiffrement est activé par défaut, et l'application refuse les notifications qui ne sont pas chiffrées.",
-                },
                 {
                     title: "Canaux",
                     body: "Regroupez les messages par canal, par exemple deploys ou servers, et filtrez la liste par canal.",

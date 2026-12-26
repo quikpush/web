@@ -114,12 +114,11 @@ describe("CodeTabs", () =>
         }
     });
 
-    it("wraps the data of every sample in a call to the encrypt placeholder", () =>
+    it("sends the data of every sample as is", () =>
     {
         for (const sample of CODE_SAMPLES)
         {
-            expect(sample.code, sample.id).toMatch(/\bencrypt(\(| ')/i);
-            expect(sample.code, sample.id).toContain("placeholder for the end-to-end encryption step");
+            expect(sample.code, sample.id).not.toMatch(/encrypt/i);
         }
     });
 });
