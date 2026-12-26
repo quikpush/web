@@ -2,9 +2,23 @@
 // This code is licensed under the GNU Affero General Public License v3.0, with additional terms in NOTICE.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { describe, expect, it } from "vitest";
-import { TEST_TOKEN, jsonResponse, mockApi } from "../auth/testHelpers";
-import { getTokens } from "./ApiKeysPage";
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import {
+    TEST_TOKEN,
+    TEST_USERID,
+    TEST_USERNAME,
+    bodyOfCall,
+    callsTo,
+    expectNoSecretsInUrls,
+    jsonResponse,
+    mockApi,
+    renderPage,
+    spyOnNavigation,
+    type ApiAnswer,
+} from "../auth/testHelpers";
+import { ListApiKeysSection, createToken, getTokens } from "./ApiKeysPage";
 
 const TOKEN = { id: "0a".repeat(32), name: "backup script", created_at: 1767225600, permissions: 0 };
 
@@ -46,5 +60,124 @@ describe("getTokens", () =>
         mockApi({ "GET /v1/auth/tokens": jsonResponse(401) });
 
         expect(await getTokens(TEST_TOKEN)).toEqual({ kind: "unauthorized" });
+    });
+});
+
+const SECRET = `qkp_${"A".repeat(43)}`;
+const CREATED = { id: "1b".repeat(32), token: SECRET };
+
+describe("createToken", () =>
+{
+    it.each([
+        ["no body", null],
+        ["no token", { id: CREATED.id }],
+        ["a malformed token", { ...CREATED, token: "secret" }],
+        ["a malformed id", { ...CREATED, id: "1" }],
+    ])("is unexpected on a 201 with %s", async (_name, body) =>
+    {
+        mockApi({ "POST /v1/auth/tokens": jsonResponse(201, body) });
+
+        expect(await createToken(TEST_TOKEN, { name: "ci", permissions: 1 })).toEqual({ kind: "unexpected" });
+    });
+});
+
+describe("creating a token", () =>
+{
+    beforeEach(() =>
+    {
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(new Date(2026, 11, 26, 12));
+        // jsdom does not implement the dialog methods.
+        HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement): void
+        {
+            this.setAttribute("open", "");
+        };
+        HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement): void
+        {
+            this.removeAttribute("open");
+        };
+    });
+
+    async function openAndName(answer: ApiAnswer): Promise<Mock<typeof fetch>>
+    {
+        const api = mockApi({ "GET /v1/auth/tokens": jsonResponse(200, { tokens: [TOKEN] }), "POST /v1/auth/tokens": answer });
+        renderPage(<ListApiKeysSection session={{ username: TEST_USERNAME, token: TEST_TOKEN, userId: TEST_USERID, signedInAt: Date.now() }} />);
+        await screen.findByRole("heading", { name: "backup script" });
+        await userEvent.click(screen.getByRole("button", { name: "Generate new token" }));
+        await userEvent.type(screen.getByLabelText("Token Name*"), "ci");
+        return api;
+    }
+
+    it.each([
+        ["Read Account", 1],
+        ["Write Account", 2],
+        ["Send Messages", 4],
+    ])("sends the bit of %s", async (label, bit) =>
+    {
+        const api = await openAndName(jsonResponse(201, CREATED));
+        await userEvent.click(screen.getByLabelText(label));
+        await userEvent.selectOptions(screen.getByRole("combobox", { name: "Expiration" }), "none");
+        await userEvent.click(screen.getByRole("button", { name: "Create" }));
+
+        await screen.findByText(SECRET);
+        expect(bodyOfCall(api, 1)).toEqual({ name: "ci", permissions: bit });
+    });
+
+    it("sends every field, shows the token once and lists it", async () =>
+    {
+        const assign = spyOnNavigation();
+        const api = await openAndName(jsonResponse(201, CREATED));
+        await userEvent.type(screen.getByLabelText("Description"), "Nightly");
+        await userEvent.click(screen.getByLabelText("Read Account"));
+        await userEvent.click(screen.getByLabelText("Write Account"));
+        await userEvent.click(screen.getByLabelText("Send Messages"));
+        await userEvent.click(screen.getByLabelText("Write Account"));
+        await userEvent.click(screen.getByRole("button", { name: "Create" }));
+
+        expect(await screen.findByText(SECRET)).toBeInTheDocument();
+        expect(bodyOfCall(api, 1)).toEqual({
+            name: "ci",
+            description: "Nightly",
+            permissions: 5,
+            expires_at: new Date(2027, 0, 25).getTime() / 1000,
+        });
+        expect(screen.queryByRole("dialog")).toBeNull();
+        expect(screen.getByRole("heading", { name: "ci" })).toBeInTheDocument();
+
+        await userEvent.click(screen.getByRole("button", { name: "Done" }));
+        expect(screen.queryByText(SECRET)).toBeNull();
+        await userEvent.click(screen.getByRole("button", { name: "Generate new token" }));
+        expect(screen.getByLabelText("Token Name*")).toHaveValue("");
+        expect(screen.getByLabelText("Read Account")).not.toBeChecked();
+        expect(callsTo(api, "POST /v1/auth/tokens")).toBe(1);
+        expectNoSecretsInUrls(assign, [SECRET, TEST_TOKEN]);
+    });
+
+    it.each([
+        [409, /already have a token with this name/],
+        [400, /could not be created/],
+    ])("keeps the form and explains a %i", async (status, message) =>
+    {
+        await openAndName(jsonResponse(status, { error: "server text" }));
+        await userEvent.click(screen.getByLabelText("Read Account"));
+        await userEvent.click(screen.getByRole("button", { name: "Create" }));
+
+        expect(await screen.findByText(message)).toBeInTheDocument();
+        expect(screen.queryByText("server text")).toBeNull();
+        expect(screen.getByLabelText("Token Name*")).toHaveValue("ci");
+        expect(screen.getByRole("button", { name: "Create" })).toBeEnabled();
+    });
+
+    it("opens the error page when the API is down", async () =>
+    {
+        const assign = spyOnNavigation();
+        await openAndName(jsonResponse(503));
+        await userEvent.click(screen.getByLabelText("Read Account"));
+        await userEvent.click(screen.getByRole("button", { name: "Create" }));
+
+        await waitFor(() =>
+        {
+            expect(assign).toHaveBeenCalledWith("/error.html?code=unavailable&from=dashboard");
+        });
     });
 });

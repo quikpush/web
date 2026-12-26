@@ -57,6 +57,14 @@ export const strings = defineStrings(
             deleteModalDescription: "Any applications or scripts using this token will no longer be able to access the QuikPush API. You cannot undo this action.",
             deleteModalConfirm: "I understand, delete this token",
             noTokens: "No tokens are available",
+            created: {
+                title: "Token \"{name}\" created",
+                warning: "Copy this token now. You will not be able to see it again.",
+                copy: "Copy",
+                copied: "Copied!",
+                copyFailed: "Copy failed",
+                dismiss: "Done",
+            },
             create: {
                 header: "Create new Token",
                 prompt: "Complete the following fields. Any fields marked with '*' are required",
@@ -74,6 +82,9 @@ export const strings = defineStrings(
                 },
                 permissionsHeader: "Permissions",
                 create: "Create",
+                creating: "Creating...",
+                conflict: "You already have a token with this name, or you have reached the limit of 100 tokens.",
+                rejected: "The token could not be created. Check the name and the description, then try again.",
                 permissions: {
                     account_read: "Read Account",
                     account_write: "Write Account",
@@ -133,6 +144,14 @@ export const strings = defineStrings(
             deleteModalDescription: "Les applications et les scripts qui utilisent ce jeton ne pourront plus accéder à l'API de QuikPush. Cette action ne peut pas être annulée.",
             deleteModalConfirm: "Je comprends, supprimer ce jeton",
             noTokens: "Aucun jeton disponible",
+            created: {
+                title: "Jeton « {name} » créé",
+                warning: "Copiez ce jeton maintenant. Vous ne pourrez plus le voir par la suite.",
+                copy: "Copier",
+                copied: "Copié!",
+                copyFailed: "Échec de la copie",
+                dismiss: "Terminé",
+            },
             create: {
                 header: "Créer un nouveau jeton",
                 prompt: "Remplissez les champs suivants. Les champs marqués d'un « * » sont obligatoires.",
@@ -150,6 +169,9 @@ export const strings = defineStrings(
                 },
                 permissionsHeader: "Droits d'accès",
                 create: "Créer",
+                creating: "Création en cours...",
+                conflict: "Vous avez déjà un jeton portant ce nom, ou vous avez atteint la limite de 100 jetons.",
+                rejected: "Le jeton n'a pas pu être créé. Vérifiez le nom et la description, puis réessayez.",
                 permissions: {
                     account_read: "Lire le compte",
                     account_write: "Modifier le compte",

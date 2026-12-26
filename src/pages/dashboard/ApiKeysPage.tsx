@@ -2,16 +2,27 @@
 // This code is licensed under the GNU Affero General Public License v3.0, with additional terms in NOTICE.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { useEffect, useState, type ReactElement } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import { expireSession, type Session } from "../../session";
-import { useStrings } from "../../i18n";
+import { formatString, useStrings } from "../../i18n";
 import { strings } from "./strings";
-import { Button, Checkbox, LoadingIndicator, Modal, TextBox, TextField } from "../../components";
+import { Alert, Button, Checkbox, LoadingIndicator, Modal, TextBox, TextField } from "../../components";
 import { navigateToError } from "../../navigation";
 import { isSuccessStatus, send } from "../../api/send";
 import { failureOf, type ApiFailure, type Unauthorized } from "../../api/authApi";
+import { FocusableAlert } from "../auth";
 import { ExpirationField } from "./ExpirationField";
 import { DEFAULT_EXPIRATION, resolveExpiration } from "./tokenExpiration";
+
+/** @brief The permissions of a token and their bit in `permissions`. */
+const PERMISSIONS = [
+    { name: "account_read", bit: 0x1 },
+    { name: "account_write", bit: 0x2 },
+    { name: "send_messages", bit: 0x4 },
+] as const;
+
+const TOKEN_ID = /^[0-9a-f]{64}$/;
+const TOKEN_SECRET = /^qkp_[A-Za-z0-9]{43}$/;
 
 /** @brief An access token as the API lists it. Times are in seconds since 1970-01-01 UTC. */
 export interface Token
@@ -38,7 +49,7 @@ function isToken(value: unknown): value is Token
         return false;
     }
     const token = value as Record<string, unknown>;
-    return typeof token.id === "string" && /^[0-9a-f]{64}$/.test(token.id)
+    return typeof token.id === "string" && TOKEN_ID.test(token.id)
         && typeof token.name === "string"
         && (token.description === undefined || typeof token.description === "string")
         && Number.isSafeInteger(token.created_at)
@@ -80,7 +91,92 @@ export async function getTokens(token: string): Promise<GetTokensResult>
     return failureOf(raw);
 }
 
-function AccessTokens({ session }: { readonly session: Session }): ReactElement
+/** @brief What createToken sends. */
+export interface NewToken
+{
+    readonly name: string;
+    readonly permissions: number;
+    readonly description?: string | undefined;
+    /** @brief In seconds since 1970-01-01 UTC. Absent when the token never expires. */
+    readonly expires_at?: number | undefined;
+}
+
+/** @brief Result of createToken. `secret` is the token itself, which the API returns only this once. */
+export type CreateTokenResult = { readonly kind: "success"; readonly id: string; readonly secret: string } | Unauthorized | ApiFailure;
+
+/**
+ * @brief Creates an access token.
+ * @param token The session token.
+ * @param newToken The token to create.
+ */
+export async function createToken(token: string, newToken: NewToken): Promise<CreateTokenResult>
+{
+    const raw = await send("POST", "/v1/auth/tokens", { token, body: newToken });
+    if (raw.kind === "unavailable")
+    {
+        return raw;
+    }
+    if (isSuccessStatus(raw.status))
+    {
+        if (typeof raw.body !== "object" || raw.body === null)
+        {
+            return { kind: "unexpected" };
+        }
+        const { id, token: secret } = raw.body as Record<string, unknown>;
+        if (typeof id !== "string" || !TOKEN_ID.test(id) || typeof secret !== "string" || !TOKEN_SECRET.test(secret))
+        {
+            return { kind: "unexpected" };
+        }
+        return { kind: "success", id, secret };
+    }
+    if (raw.status === 401 || raw.status === 403)
+    {
+        return { kind: "unauthorized" };
+    }
+    return failureOf(raw);
+}
+
+/** Shows a new token until it is dismissed. Not a modal, so a stray click cannot lose the token. */
+function CreatedToken({ name, secret, onDismiss }: { readonly name: string; readonly secret: string; readonly onDismiss: () => void }): ReactElement
+{
+    const text = useStrings(strings).api.created;
+    const [copyLabel, setCopyLabel] = useState<"copy" | "copied" | "copyFailed">("copy");
+
+    async function copy(): Promise<void>
+    {
+        try
+        {
+            await navigator.clipboard.writeText(secret);
+            setCopyLabel("copied");
+        }
+        catch
+        {
+            setCopyLabel("copyFailed");
+        }
+    }
+
+    return (
+        <Alert variant="success" title={formatString(text.title, { name })} className="mb-6">
+            <p>{text.warning}</p>
+            <code className="mt-3 block rounded-control border border-line bg-surface p-3 font-mono break-all text-ink select-all">{secret}</code>
+            <div className="mt-3 flex flex-wrap gap-3">
+                <Button
+                    size="sm"
+                    onClick={() =>
+                    {
+                        void copy();
+                    }}
+                >
+                    {text[copyLabel]}
+                </Button>
+                <Button variant="secondary" size="sm" onClick={onDismiss}>{text.dismiss}</Button>
+            </div>
+        </Alert>
+    );
+}
+
+/** `added` holds the tokens created since the list was fetched. */
+function AccessTokens({ session, added }: { readonly session: Session; readonly added: readonly Token[] }): ReactElement
 {
     const text = useStrings(strings);
     const [tokens, setTokens] = useState<readonly Token[] | null>(null);
@@ -124,7 +220,10 @@ function AccessTokens({ session }: { readonly session: Session }): ReactElement
             <LoadingIndicator />
         );
     }
-    else if(tokens.length === 0)
+
+    const listed = [...tokens, ...added.filter((token) => !tokens.some((other) => other.id === token.id))]
+        .sort((a, b) => a.name.localeCompare(b.name));
+    if (listed.length === 0)
     {
         return (
             <div>
@@ -163,10 +262,10 @@ function AccessTokens({ session }: { readonly session: Session }): ReactElement
                 }
             />
             <ul className="divide-y divide-line rounded-control border border-line">
-                {tokens.map((device) => (
-                    <li className="flex items-center justify-between gap-4 p-4">
+                {listed.map((token) => (
+                    <li key={token.id} className="flex items-center justify-between gap-4 p-4">
                         <div>
-                            <h2 className="font-semibold">{device.name}</h2>
+                            <h2 className="font-semibold">{token.name}</h2>
                             <p className="text-sm text-ink-muted">Never used • Expires on Thu, Dec 31 2026</p>
                         </div>
                         <Button variant="danger" onClick={onDisplayDeleteModal}>Delete</Button>
@@ -184,20 +283,75 @@ export function ListApiKeysSection({ session }: { readonly session: Session }): 
     const [busy, setBusy] = useState(false);
     const [tokenName, setTokenName] = useState("");
     const [tokenDescription, setTokenDescription] = useState("");
-    const [permissionValues, setPermissionValues] = useState<Set<string>>(() => new Set());
+    const [permissions, setPermissions] = useState(0);
     const [expiration, setExpiration] = useState(DEFAULT_EXPIRATION);
+    const [error, setError] = useState<{ readonly message: string } | null>(null);
+    const [created, setCreated] = useState<{ readonly name: string; readonly secret: string } | null>(null);
+    const [added, setAdded] = useState<readonly Token[]>([]);
+    const submitting = useRef(false);
+    const alertRef = useRef<HTMLDivElement>(null);
     const canCreate = tokenName.length > 0
-        && permissionValues.size > 0
+        && permissions !== 0
         && resolveExpiration(expiration, new Date()).kind !== "unresolved";
 
-    function handleCreate(): void
+    useEffect(() =>
     {
+        if (error !== null)
+        {
+            alertRef.current?.focus();
+        }
+    }, [error]);
+
+    async function handleCreate(): Promise<void>
+    {
+        const now = new Date();
+        const expiry = resolveExpiration(expiration, now);
+        if (submitting.current || expiry.kind === "unresolved")
+        {
+            return;
+        }
+        submitting.current = true;
         setBusy(true);
-        setDialogOpen(false);
+        setError(null);
+        const newToken: NewToken = {
+            name: tokenName,
+            permissions,
+            description: tokenDescription === "" ? undefined : tokenDescription,
+            expires_at: expiry.kind === "date" ? Math.floor(expiry.date.getTime() / 1000) : undefined,
+        };
+        const result = await createToken(session.token, newToken);
+        switch (result.kind)
+        {
+            case "success":
+                // Added here instead of fetching the list again: a failed fetch would leave the page and lose the token.
+                setAdded((prev) => [...prev, { ...newToken, id: result.id, created_at: Math.floor(now.getTime() / 1000) }]);
+                setCreated({ name: tokenName, secret: result.secret });
+                setDialogOpen(false);
+                setTokenName("");
+                setTokenDescription("");
+                setPermissions(0);
+                setExpiration(DEFAULT_EXPIRATION);
+                break;
+            case "unauthorized":
+                expireSession();
+                return;
+            case "unavailable":
+                navigateToError("unavailable", "dashboard");
+                return;
+            case "unexpected":
+                navigateToError("unexpected", "dashboard");
+                return;
+            case "rejected":
+                setError({ message: result.status === 409 ? text.api.create.conflict : text.api.create.rejected });
+                break;
+        }
+        submitting.current = false;
+        setBusy(false);
     }
 
     function onOpenCreateNewTokenDialog(): void
     {
+        setError(null);
         setDialogOpen(true);
     }
 
@@ -231,8 +385,20 @@ export function ListApiKeysSection({ session }: { readonly session: Session }): 
                 }}
                 title={text.api.create.header}
                 description={text.api.create.prompt}
-                footer={<Button onClick={handleCreate} disabled={busy || !canCreate}>{text.api.create.create}</Button>}
+                footer={
+                    <Button
+                        disabled={busy || !canCreate}
+                        aria-busy={busy}
+                        onClick={() =>
+                        {
+                            void handleCreate();
+                        }}
+                    >
+                        {busy ? text.api.create.creating : text.api.create.create}
+                    </Button>
+                }
             >
+                {error !== null && <FocusableAlert ref={alertRef}>{error.message}</FocusableAlert>}
                 <TextField
                     label={text.api.create.name}
                     name="tokenName"
@@ -267,68 +433,36 @@ export function ListApiKeysSection({ session }: { readonly session: Session }): 
                 <br/>
                 <h1 className="text-large font-semibold tracking-tight">{text.api.create.permissionsHeader}</h1>
                 <br/>
-                <Checkbox
-                    label={text.api.create.permissions.account_read}
-                    checked={permissionValues.has("permission_account_read")}
-                    onChange={() =>
-                    {
-                        setPermissionValues((prev) =>
-                        {
-                            const next = new Set(prev);
-                            if(prev.has("permission_account_read"))
+                <div className="space-y-4">
+                    {PERMISSIONS.map(({ name, bit }) => (
+                        <Checkbox
+                            key={name}
+                            label={text.api.create.permissions[name]}
+                            checked={(permissions & bit) !== 0}
+                            disabled={busy}
+                            onChange={() =>
                             {
-                                next.delete("permission_account_read");
-                            }
-                            else
-                            {
-                                next.add("permission_account_read");
-                            }
-                            return next;
-                        });
-                    }} />
-                <br/>
-                <Checkbox
-                    label={text.api.create.permissions.account_write}
-                    checked={permissionValues.has("permission_account_write")}
-                    onChange={() =>
-                    {
-                        setPermissionValues((prev) =>
-                        {
-                            const next = new Set(prev);
-                            if(prev.has("permission_account_write"))
-                            {
-                                next.delete("permission_account_write");
-                            }
-                            else
-                            {
-                                next.add("permission_account_write");
-                            }
-                            return next;
-                        });
-                    }} />
-                <br/>
-                <Checkbox
-                    label={text.api.create.permissions.send_messages}
-                    checked={permissionValues.has("permission_send_messages")}
-                    onChange={() =>
-                    {
-                        setPermissionValues((prev) =>
-                        {
-                            const next = new Set(prev);
-                            if(prev.has("permission_send_messages"))
-                            {
-                                next.delete("permission_send_messages");
-                            }
-                            else
-                            {
-                                next.add("permission_send_messages");
-                            }
-                            return next;
-                        });
-                    }} />
+                                setPermissions((prev) => prev ^ bit);
+                            }}
+                        />
+                    ))}
+                </div>
             </Modal>
 
-            <AccessTokens session={session}/>
+            {
+                created !== null && (
+                    <CreatedToken
+                        key={created.secret}
+                        name={created.name}
+                        secret={created.secret}
+                        onDismiss={() =>
+                        {
+                            setCreated(null);
+                        }}
+                    />
+            )}
+
+            <AccessTokens session={session} added={added} />
         </section>
     );
 }
