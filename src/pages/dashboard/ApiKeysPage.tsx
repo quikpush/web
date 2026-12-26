@@ -13,19 +13,49 @@ import { failureOf, type ApiFailure, type Unauthorized } from "../../api/authApi
 import { ExpirationField } from "./ExpirationField";
 import { DEFAULT_EXPIRATION, resolveExpiration } from "./tokenExpiration";
 
+/** @brief An access token as the API lists it. Times are in seconds since 1970-01-01 UTC. */
 export interface Token
 {
+    /** @brief SHA-256 of the token, in lowercase hex. */
+    readonly id: string;
     readonly name: string;
-    readonly hash: string;
-    readonly description: string | undefined;
+    readonly description?: string | undefined;
     readonly created_at: number;
-    readonly expires_at: number | undefined;
-    readonly last_used: number | undefined;
+    /** @brief Absent when the token never expires. */
+    readonly expires_at?: number | undefined;
+    /** @brief Absent when the token was never used. */
+    readonly last_used?: number | undefined;
     readonly permissions: number;
 }
 
 /** @brief Result of getTokens. `unauthorized` means the session is no longer valid. */
 export type GetTokensResult = { readonly kind: "success"; readonly tokens: readonly Token[] } | Unauthorized | ApiFailure;
+
+function isToken(value: unknown): value is Token
+{
+    if (typeof value !== "object" || value === null)
+    {
+        return false;
+    }
+    const token = value as Record<string, unknown>;
+    return typeof token.id === "string" && /^[0-9a-f]{64}$/.test(token.id)
+        && typeof token.name === "string"
+        && (token.description === undefined || typeof token.description === "string")
+        && Number.isSafeInteger(token.created_at)
+        && (token.expires_at === undefined || Number.isSafeInteger(token.expires_at))
+        && (token.last_used === undefined || Number.isSafeInteger(token.last_used))
+        && Number.isSafeInteger(token.permissions);
+}
+
+function tokensOf(body: unknown): readonly Token[] | null
+{
+    if (typeof body !== "object" || body === null || !("tokens" in body) || !Array.isArray(body.tokens))
+    {
+        return null;
+    }
+    const tokens: readonly unknown[] = body.tokens;
+    return tokens.every(isToken) ? tokens : null;
+}
 
 /**
  * @brief Fetches the registered tokens for the associated account.
@@ -40,8 +70,8 @@ export async function getTokens(token: string): Promise<GetTokensResult>
     }
     if (isSuccessStatus(raw.status))
     {
-        const body = raw.body as { readonly tokens: readonly Token[] };
-        return { kind: "success", tokens: body.tokens };
+        const tokens = tokensOf(raw.body);
+        return tokens === null ? { kind: "unexpected" } : { kind: "success", tokens };
     }
     if (raw.status === 401 || raw.status === 403)
     {
