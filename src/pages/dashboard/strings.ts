@@ -57,6 +57,13 @@ export const strings = defineStrings(
             deleteModalDescription: "Any applications or scripts using this token will no longer be able to access the QuikPush API. You cannot undo this action.",
             deleteModalConfirm: "I understand, delete this token",
             noTokens: "No tokens are available",
+            dates: {
+                neverUsed: "Never used",
+                lastUsed: "Last used on {date}",
+                expires: "Expires on {date}",
+                expired: "Expired on {date}",
+                neverExpires: "Never expires",
+            },
             created: {
                 title: "Token \"{name}\" created",
                 warning: "Copy this token now. You will not be able to see it again.",
@@ -144,6 +151,13 @@ export const strings = defineStrings(
             deleteModalDescription: "Les applications et les scripts qui utilisent ce jeton ne pourront plus accéder à l'API de QuikPush. Cette action ne peut pas être annulée.",
             deleteModalConfirm: "Je comprends, supprimer ce jeton",
             noTokens: "Aucun jeton disponible",
+            dates: {
+                neverUsed: "Jamais utilisé",
+                lastUsed: "Dernière utilisation le {date}",
+                expires: "Expire le {date}",
+                expired: "Expiré le {date}",
+                neverExpires: "N'expire jamais",
+            },
             created: {
                 title: "Jeton « {name} » créé",
                 warning: "Copiez ce jeton maintenant. Vous ne pourrez plus le voir par la suite.",

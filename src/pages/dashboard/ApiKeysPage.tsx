@@ -4,7 +4,7 @@
 
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import { expireSession, type Session } from "../../session";
-import { formatString, useStrings } from "../../i18n";
+import { formatString, useLanguage, useStrings } from "../../i18n";
 import { strings } from "./strings";
 import { Alert, Button, Checkbox, LoadingIndicator, Modal, TextBox, TextField } from "../../components";
 import { navigateToError } from "../../navigation";
@@ -12,7 +12,7 @@ import { isSuccessStatus, send } from "../../api/send";
 import { failureOf, type ApiFailure, type Unauthorized } from "../../api/authApi";
 import { FocusableAlert } from "../auth";
 import { ExpirationField } from "./ExpirationField";
-import { DEFAULT_EXPIRATION, resolveExpiration } from "./tokenExpiration";
+import { DEFAULT_EXPIRATION, formatDay, resolveExpiration } from "./tokenExpiration";
 
 /** @brief The permissions of a token and their bit in `permissions`. */
 const PERMISSIONS = [
@@ -22,6 +22,8 @@ const PERMISSIONS = [
 ] as const;
 
 const TOKEN_ID = /^[0-9a-f]{64}$/;
+/** The last second a Date can hold. Formatting a later one throws. */
+const MAX_SECONDS = 8.64e12;
 const TOKEN_SECRET = /^qkp_[A-Za-z0-9]{43}$/;
 
 /** @brief An access token as the API lists it. Times are in seconds since 1970-01-01 UTC. */
@@ -42,6 +44,11 @@ export interface Token
 /** @brief Result of getTokens. `unauthorized` means the session is no longer valid. */
 export type GetTokensResult = { readonly kind: "success"; readonly tokens: readonly Token[] } | Unauthorized | ApiFailure;
 
+function isTime(value: unknown): value is number
+{
+    return typeof value === "number" && Number.isSafeInteger(value) && Math.abs(value) <= MAX_SECONDS;
+}
+
 function isToken(value: unknown): value is Token
 {
     if (typeof value !== "object" || value === null)
@@ -52,9 +59,9 @@ function isToken(value: unknown): value is Token
     return typeof token.id === "string" && TOKEN_ID.test(token.id)
         && typeof token.name === "string"
         && (token.description === undefined || typeof token.description === "string")
-        && Number.isSafeInteger(token.created_at)
-        && (token.expires_at === undefined || Number.isSafeInteger(token.expires_at))
-        && (token.last_used === undefined || Number.isSafeInteger(token.last_used))
+        && isTime(token.created_at)
+        && (token.expires_at === undefined || isTime(token.expires_at))
+        && (token.last_used === undefined || isTime(token.last_used))
         && Number.isSafeInteger(token.permissions);
 }
 
@@ -175,6 +182,27 @@ function CreatedToken({ name, secret, onDismiss }: { readonly name: string; read
     );
 }
 
+/** The line under a token: when it was last used and when it expires. */
+function TokenDates({ token }: { readonly token: Token }): ReactElement
+{
+    const text = useStrings(strings).api.dates;
+    const { language } = useLanguage();
+
+    function fill(template: string, seconds: number): string
+    {
+        return formatString(template, { date: formatDay(new Date(seconds * 1000), language) });
+    }
+
+    const used = token.last_used === undefined ? text.neverUsed : fill(text.lastUsed, token.last_used);
+    let expiry: string = text.neverExpires;
+    if (token.expires_at !== undefined)
+    {
+        const expired = token.expires_at * 1000 <= new Date().getTime();
+        expiry = fill(expired ? text.expired : text.expires, token.expires_at);
+    }
+    return <p className="text-sm text-ink-muted">{used} • {expiry}</p>;
+}
+
 /** `added` holds the tokens created since the list was fetched. */
 function AccessTokens({ session, added }: { readonly session: Session; readonly added: readonly Token[] }): ReactElement
 {
@@ -266,7 +294,7 @@ function AccessTokens({ session, added }: { readonly session: Session; readonly 
                     <li key={token.id} className="flex items-center justify-between gap-4 p-4">
                         <div>
                             <h2 className="font-semibold">{token.name}</h2>
-                            <p className="text-sm text-ink-muted">Never used • Expires on Thu, Dec 31 2026</p>
+                            <TokenDates token={token} />
                         </div>
                         <Button variant="danger" onClick={onDisplayDeleteModal}>Delete</Button>
                     </li>
@@ -460,7 +488,8 @@ export function ListApiKeysSection({ session }: { readonly session: Session }): 
                             setCreated(null);
                         }}
                     />
-            )}
+                )
+            }
 
             <AccessTokens session={session} added={added} />
         </section>

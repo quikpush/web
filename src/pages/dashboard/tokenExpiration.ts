@@ -2,6 +2,14 @@
 // This code is licensed under the GNU Affero General Public License v3.0, with additional terms in NOTICE.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { type Language } from "../../i18n";
+
+/** @brief The locale that formats dates in each language. */
+export const DATE_LOCALES: Readonly<Record<Language, string>> = {
+    en: "en-US",
+    fr: "fr-CA",
+};
+
 /** @brief The preset lifetimes, in days. */
 export const PRESET_DAYS = [7, 30, 60, 90] as const;
 
@@ -33,6 +41,16 @@ export const DEFAULT_EXPIRATION: ExpirationValue = { choice: "30", customDate: "
 export function addDays(date: Date, days: number): Date
 {
     return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+}
+
+/**
+ * @brief Formats a date for reading, with its weekday, in local time.
+ * @param date The date.
+ * @param language The language of the page.
+ */
+export function formatDay(date: Date, language: Language): string
+{
+    return new Intl.DateTimeFormat(DATE_LOCALES[language], { weekday: "short", month: "short", day: "numeric", year: "numeric" }).format(date);
 }
 
 /**

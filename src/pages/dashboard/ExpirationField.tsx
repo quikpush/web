@@ -4,21 +4,18 @@
 
 import { type ReactElement } from "react";
 import { Select, TextField } from "../../components";
-import { formatString, useLanguage, useStrings, type Language } from "../../i18n";
+import { formatString, useLanguage, useStrings } from "../../i18n";
 import { strings } from "./strings";
 import {
+    DATE_LOCALES,
     PRESET_DAYS,
     addDays,
+    formatDay,
     resolveExpiration,
     toDateInputValue,
     type ExpirationChoice,
     type ExpirationValue,
 } from "./tokenExpiration";
-
-const LOCALES: Readonly<Record<Language, string>> = {
-    en: "en-US",
-    fr: "fr-CA",
-};
 
 /** @brief Props of ExpirationField. */
 export interface ExpirationFieldProps
@@ -36,8 +33,7 @@ export function ExpirationField({ value, onChange, disabled }: ExpirationFieldPr
     const text = useStrings(strings).api.create.expiration;
     const { language } = useLanguage();
     const now = new Date();
-    const optionDate = new Intl.DateTimeFormat(LOCALES[language], { month: "short", day: "2-digit", year: "numeric" });
-    const hintDate = new Intl.DateTimeFormat(LOCALES[language], { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+    const optionDate = new Intl.DateTimeFormat(DATE_LOCALES[language], { month: "short", day: "2-digit", year: "numeric" });
     const resolved = resolveExpiration(value, now);
 
     let hint: string | undefined;
@@ -47,7 +43,7 @@ export function ExpirationField({ value, onChange, disabled }: ExpirationFieldPr
     }
     else if (resolved.kind === "date")
     {
-        hint = formatString(text.expiresOn, { date: hintDate.format(resolved.date) });
+        hint = formatString(text.expiresOn, { date: formatDay(resolved.date, language) });
     }
 
     // An empty date is only incomplete, so it is not reported as an error.

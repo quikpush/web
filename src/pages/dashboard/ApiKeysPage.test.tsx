@@ -40,6 +40,7 @@ describe("getTokens", () =>
         ["a missing name", { tokens: [{ ...TOKEN, name: undefined }] }],
         ["a malformed id", { tokens: [{ ...TOKEN, id: "../users/me" }] }],
         ["a time that is not a number", { tokens: [{ ...TOKEN, expires_at: "tomorrow" }] }],
+        ["a time no date can hold", { tokens: [{ ...TOKEN, last_used: 8.64e12 + 1 }] }],
         ["one bad token among good ones", { tokens: [TOKEN, { ...TOKEN, permissions: "all" }] }],
     ])("is unexpected on a 200 with %s", async (_name, body) =>
     {
@@ -60,6 +61,31 @@ describe("getTokens", () =>
         mockApi({ "GET /v1/auth/tokens": jsonResponse(401) });
 
         expect(await getTokens(TEST_TOKEN)).toEqual({ kind: "unauthorized" });
+    });
+});
+
+describe("token dates", () =>
+{
+    const seconds = (day: number): number => new Date(2026, 11, day).getTime() / 1000;
+
+    beforeEach(() =>
+    {
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(new Date(2026, 11, 26, 12));
+    });
+
+    it.each([
+        ["en", {}, "Never used • Never expires"],
+        ["en", { expires_at: seconds(28) }, "Never used • Expires on Mon, Dec 28, 2026"],
+        ["en", { last_used: seconds(24), expires_at: seconds(25) }, "Last used on Thu, Dec 24, 2026 • Expired on Fri, Dec 25, 2026"],
+        ["fr", {}, "Jamais utilisé • N'expire jamais"],
+        ["fr", { last_used: seconds(24), expires_at: seconds(28) }, /^Dernière utilisation le jeu\. 24 déc\. 2026 • Expire le lun\. 28 déc\. 2026$/],
+    ] as const)("in %s with %o", async (language, dates, expected) =>
+    {
+        mockApi({ "GET /v1/auth/tokens": jsonResponse(200, { tokens: [{ ...TOKEN, ...dates }] }) });
+        renderPage(<ListApiKeysSection session={{ username: TEST_USERNAME, token: TEST_TOKEN, userId: TEST_USERID, signedInAt: Date.now() }} />, language);
+
+        expect(await screen.findByText(expected)).toBeInTheDocument();
     });
 });
 
@@ -143,6 +169,7 @@ describe("creating a token", () =>
         });
         expect(screen.queryByRole("dialog")).toBeNull();
         expect(screen.getByRole("heading", { name: "ci" })).toBeInTheDocument();
+        expect(screen.getByText("Never used • Expires on Mon, Jan 25, 2027")).toBeInTheDocument();
 
         await userEvent.click(screen.getByRole("button", { name: "Done" }));
         expect(screen.queryByText(SECRET)).toBeNull();
