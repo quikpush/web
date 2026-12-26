@@ -112,7 +112,7 @@ It uses these endpoints:
 | `GET /v1/auth/tokens` | List the access tokens |
 | `POST /v1/auth/tokens` | Create an access token |
 | `DELETE /v1/auth/tokens/{token-id}` | Delete an access token |
-| `GET /v1/devices` | List the registered devices |
+| `GET /v1/devices` | List the registered devices, also to exclude one from a message |
 | `POST /v1/users/{user-id}/messages` | Send a message to the devices of the account |
 | `DELETE /v1/users/me` | Delete the account |
 | `GET /openapi.yaml`, `GET /openapi.fr.yaml` | Show the API reference in English or French |

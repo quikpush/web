@@ -5,17 +5,146 @@
 import { strings } from "./strings";
 import { isSuccessStatus, send } from "../../api/send";
 import toast from "react-hot-toast/headless";
-import { type Session } from "../../session";
+import { expireSession, type Session } from "../../session";
 import { type ReactElement, useRef, useState } from "react";
-import { useStrings } from "../../i18n";
-import { Button, TextField } from "../../components";
+import { formatString, useLanguage, useStrings } from "../../i18n";
+import { Button, Checkbox, Select, TextField } from "../../components";
+import { getDevices, type Device } from "./ListDevices";
+import { DATE_LOCALES } from "./tokenExpiration";
 
-export function SendMessageSection({ session }: { readonly session: Session }): ReactElement
+/** The priorities the Android app knows, lowest first. */
+const PRIORITIES = ["min", "low", "default", "high", "urgent"] as const;
+type Priority = typeof PRIORITIES[number];
+
+/** The API refuses data whose keys and values are larger than this together. */
+const MAX_DATA_BYTES = 4096;
+/** Long enough to read the counts. */
+const SUMMARY_DURATION_MS = 8000;
+
+const SUCCESS_ICON = "✅";
+const ERROR_ICON = "❌";
+
+/** How many devices are in each state after a send. */
+interface SendSummary
 {
-    const text = useStrings(strings);
+    readonly sent: number;
+    readonly failed: number;
+    readonly removed: number;
+    readonly skipped: number;
+}
+
+type DevicesStatus = "idle" | "loading" | "loaded" | "failed";
+
+function isCount(value: unknown): value is number
+{
+    return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+function summaryOf(body: unknown): SendSummary | null
+{
+    if (typeof body !== "object" || body === null)
+    {
+        return null;
+    }
+    const { sent, failed, removed, skipped } = body as Record<string, unknown>;
+    if (!isCount(sent) || !isCount(failed) || !isCount(removed) || !isCount(skipped))
+    {
+        return null;
+    }
+    return { sent, failed, removed, skipped };
+}
+
+function isAccepted(body: unknown): boolean
+{
+    return typeof body === "object" && body !== null && "status" in body && body.status === "accepted";
+}
+
+function dataBytes(data: Readonly<Record<string, string>>): number
+{
+    return new TextEncoder().encode(Object.entries(data).flat().join("")).length;
+}
+
+/** @brief Props of SendMessageSection. */
+export interface SendMessageSectionProps
+{
+    readonly session: Session;
+}
+
+/**
+ * @brief Sends a message to the devices of the account, with every option of the API.
+ */
+export function SendMessageSection({ session }: SendMessageSectionProps): ReactElement
+{
+    const dictionary = useStrings(strings);
+    const text = dictionary.sendMessage;
+    const { language } = useLanguage();
     const [typed, setTyped] = useState("");
+    // Null until edited, so the default title follows the language.
+    const [editedTitle, setEditedTitle] = useState<string | null>(null);
+    const [priority, setPriority] = useState<Priority>("default");
+    const [channel, setChannel] = useState("");
+    const [excludedToken, setExcludedToken] = useState("");
+    const [wait, setWait] = useState(true);
+    const [devices, setDevices] = useState<readonly Device[]>([]);
+    const [devicesStatus, setDevicesStatus] = useState<DevicesStatus>("idle");
+    const [tooLarge, setTooLarge] = useState(false);
     const [busy, setBusy] = useState(false);
     const submitting = useRef(false);
+    const title = editedTitle ?? text.message.title;
+
+    const loadDevices = async (): Promise<void> =>
+    {
+        setDevicesStatus("loading");
+        const result = await getDevices(session.token);
+        switch (result.kind)
+        {
+            case "success":
+                setDevices(result.devices);
+                setExcludedToken((current) => result.devices.some((device) => device.token === current) ? current : "");
+                setDevicesStatus("loaded");
+                break;
+            case "unauthorized":
+                expireSession();
+                break;
+            default:
+                setDevicesStatus("failed");
+                break;
+        }
+    };
+
+    const buildData = (): Record<string, string> =>
+    {
+        const data: Record<string, string> = { message: typed, timestamp: Date.now().toString() };
+        if (title.trim() !== "")
+        {
+            data.title = title;
+        }
+        if (priority !== "default")
+        {
+            data.priority = priority;
+        }
+        if (channel.trim() !== "")
+        {
+            data.channel = channel.trim();
+        }
+        return data;
+    };
+
+    const showSummary = (summary: SendSummary): void =>
+    {
+        const delivered = summary.sent > 0;
+        toast(
+            <>
+                <p>{delivered ? text.success : text.noDeviceReached}</p>
+                <p className="text-sm">{formatString(text.summary, { ...summary })}</p>
+            </>,
+            { icon: delivered ? SUCCESS_ICON : ERROR_ICON, duration: SUMMARY_DURATION_MS },
+        );
+        if (delivered)
+        {
+            setTyped("");
+        }
+    };
 
     const handleSubmit = async (): Promise<void> =>
     {
@@ -23,52 +152,56 @@ export function SendMessageSection({ session }: { readonly session: Session }): 
         {
             return;
         }
+        const data = buildData();
+        const exceedsLimit = dataBytes(data) > MAX_DATA_BYTES;
+        setTooLarge(exceedsLimit);
+        if (exceedsLimit)
+        {
+            return;
+        }
         submitting.current = true;
         setBusy(true);
 
-        const wait = true;
-        const title: string = text.sendMessage.message.title;
-        const message: string = typed;
-        const timestamp: string = Date.now().toString();
-        const result = await send("POST", `/v1/users/${session.userId}/messages`, { token: session.token, body: { data: { title, message, timestamp }, wait } });
+        const body = {
+            data,
+            wait,
+            ...(excludedToken !== "" ? { exclude_device_token: excludedToken } : {}),
+        };
+        const result = await send("POST", `/v1/users/${session.userId}/messages`, { token: session.token, body });
+        const succeeded = result.kind === "response" && isSuccessStatus(result.status);
+        const summary = succeeded ? summaryOf(result.body) : null;
 
-        switch(result.kind)
+        if (summary !== null)
         {
-            case "response":
-                if (isSuccessStatus(result.status))
-                {
-                    setTyped("");
-                    toast(text.sendMessage.success,
-                        {
-                            icon: "✅",
-                        },
-                    );
-                }
-                else
-                {
-                    toast(text.sendMessage.error,
-                        {
-                            icon: "❌",
-                        },
-                    );
-                }
-                break;
-            case "unavailable":
-                toast(text.sendMessage.error,
-                    {
-                        icon: "❌",
-                    },
-                );
-                break;
+            showSummary(summary);
+        }
+        else if (succeeded && isAccepted(result.body))
+        {
+            setTyped("");
+            toast(text.accepted, { icon: SUCCESS_ICON });
+        }
+        else
+        {
+            toast(text.error, { icon: ERROR_ICON });
         }
 
         setBusy(false);
         submitting.current = false;
     };
 
+    let excludeHint: string = text.exclude.hint;
+    if (devicesStatus === "loading")
+    {
+        excludeHint = text.exclude.loading;
+    }
+    else if (devicesStatus === "loaded" && devices.length === 0)
+    {
+        excludeHint = dictionary.listDevices.noDevices;
+    }
+
     return (
         <section aria-labelledby="message-heading" className="rounded-card border border-line bg-surface p-6">
-            <h2 id="message-heading" className="text-lg font-semibold tracking-tight">{text.sendMessage.heading}</h2>
+            <h2 id="message-heading" className="text-lg font-semibold tracking-tight">{text.heading}</h2>
             <br/>
 
             <form
@@ -81,21 +214,109 @@ export function SendMessageSection({ session }: { readonly session: Session }): 
                 }}
             >
                 <TextField
-                    label={text.sendMessage.prompt}
+                    label={text.titleLabel}
+                    name="messageTitle"
+                    autoComplete="off"
+                    value={title}
+                    disabled={busy}
+                    onChange={(event) =>
+                    {
+                        setEditedTitle(event.target.value);
+                        setTooLarge(false);
+                    }}
+                />
+                <TextField
+                    label={text.prompt}
                     name="messageToSend"
                     autoComplete="off"
                     autoCapitalize="none"
                     autoCorrect="off"
                     spellCheck={false}
                     value={typed}
+                    error={tooLarge ? text.tooLarge : undefined}
                     disabled={busy}
                     onChange={(event) =>
                     {
                         setTyped(event.target.value);
+                        setTooLarge(false);
                     }}
                 />
-                <Button type="submit"disabled={busy} aria-busy={busy}>
-                    {busy ? text.sendMessage.submitting : text.sendMessage.submit}
+                <details
+                    onToggle={(event) =>
+                    {
+                        // Loaded on each opening, so a failed or stale list can be refreshed.
+                        if (event.currentTarget.open)
+                        {
+                            void loadDevices();
+                        }
+                    }}
+                >
+                    <summary className="cursor-pointer text-sm font-medium text-ink">{text.advanced}</summary>
+                    <div className="mt-4 space-y-4">
+                        <Select
+                            label={text.priority.label}
+                            name="messagePriority"
+                            value={priority}
+                            disabled={busy}
+                            onChange={(event) =>
+                            {
+                                setPriority(event.target.value as Priority);
+                            }}
+                        >
+                            {PRIORITIES.map((value) => (
+                                <option key={value} value={value}>{text.priority[value]}</option>
+                            ))}
+                        </Select>
+                        <TextField
+                            label={text.channel.label}
+                            hint={text.channel.hint}
+                            name="messageChannel"
+                            autoComplete="off"
+                            autoCapitalize="none"
+                            autoCorrect="off"
+                            spellCheck={false}
+                            value={channel}
+                            disabled={busy}
+                            onChange={(event) =>
+                            {
+                                setChannel(event.target.value);
+                                setTooLarge(false);
+                            }}
+                        />
+                        <Select
+                            label={text.exclude.label}
+                            hint={excludeHint}
+                            error={devicesStatus === "failed" ? text.exclude.failed : undefined}
+                            name="messageExcludedDevice"
+                            value={excludedToken}
+                            disabled={busy}
+                            onChange={(event) =>
+                            {
+                                setExcludedToken(event.target.value);
+                            }}
+                        >
+                            <option value="">{text.exclude.none}</option>
+                            {devices.map((device) => (
+                                <option key={device.token} value={device.token}>
+                                    {`${device.name} (${device.platform}, ${new Date(device.last_seen).toLocaleString(DATE_LOCALES[language])})`}
+                                </option>
+                            ))}
+                        </Select>
+                        <Checkbox
+                            label={text.wait.label}
+                            hint={text.wait.hint}
+                            name="messageWait"
+                            checked={wait}
+                            disabled={busy}
+                            onChange={(event) =>
+                            {
+                                setWait(event.target.checked);
+                            }}
+                        />
+                    </div>
+                </details>
+                <Button type="submit" disabled={busy} aria-busy={busy}>
+                    {busy ? text.submitting : text.submit}
                 </Button>
             </form>
         </section>
