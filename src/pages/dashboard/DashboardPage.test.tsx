@@ -25,6 +25,7 @@ import { DashboardPage } from "./DashboardPage";
 const VALID_SESSION: ApiRoutes = {
     "POST /v1/auth/validate": jsonResponse(200),
     "GET /v1/devices": jsonResponse(200, { devices: [] }),
+    "GET /v1/auth/tokens": jsonResponse(200, { tokens: [] }),
 };
 
 beforeEach(() =>

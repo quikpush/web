@@ -1,5 +1,5 @@
 ## Project
-The QuikPush website for quikpu.sh: a static multi-page site (landing page, sign in, register, dashboard, error, 404, privacy policy) in English and French. It talks to the QuikPush API at api.quikpu.sh for accounts and sessions; the endpoints are in README.md. Vite, React, TypeScript (strict), Tailwind v4, Vitest, ESLint. Served by Apache behind a TLS proxy (deploy/apache/quikpu.sh.conf) with a strict Content Security Policy. Licensed under AGPL-3.0-only with an attribution term in NOTICE.
+The QuikPush website for quikpu.sh: a static multi-page site (landing page, sign in, register, dashboard, error, 404, privacy policy) in English and French. It talks to the QuikPush API at api.quikpu.sh for accounts, sessions, messages, devices and access tokens; the endpoints are in README.md. Vite, React, TypeScript (strict), Tailwind v4, Vitest, ESLint. Served by Apache behind a TLS proxy (deploy/apache/quikpu.sh.conf) with a strict Content Security Policy. Licensed under AGPL-3.0-only with an attribution term in NOTICE.
 
 ## Approach
 - Read existing files before writing. Don't re-read unless changed.
