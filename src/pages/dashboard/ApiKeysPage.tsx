@@ -94,7 +94,7 @@ function AccessTokens({ session }: { readonly session: Session }): ReactElement
             <LoadingIndicator />
         );
     }
-    else if(tokens.length == 0)
+    else if(tokens.length === 0)
     {
         return (
             <div>
@@ -152,11 +152,13 @@ export function ListApiKeysSection({ session }: { readonly session: Session }): 
     const text = useStrings(strings);
     const [dialogOpen, setDialogOpen] = useState(false);
     const [busy, setBusy] = useState(false);
-    const [dialogButtonEnabled, setDialogButtonEnabled] = useState(false);
     const [tokenName, setTokenName] = useState("");
     const [tokenDescription, setTokenDescription] = useState("");
     const [permissionValues, setPermissionValues] = useState<Set<string>>(() => new Set());
     const [expiration, setExpiration] = useState(DEFAULT_EXPIRATION);
+    const canCreate = tokenName.length > 0
+        && permissionValues.size > 0
+        && resolveExpiration(expiration, new Date()).kind !== "unresolved";
 
     function handleCreate(): void
     {
@@ -168,29 +170,6 @@ export function ListApiKeysSection({ session }: { readonly session: Session }): 
     {
         setDialogOpen(true);
     }
-
-    function evaluateModalDialog(): void
-    {
-        let isEnabled: boolean = true;
-        if(tokenName.length === 0)
-        {
-            isEnabled = false;
-        }
-        else if(permissionValues.size === 0)
-        {
-            isEnabled = false;
-        }
-        else if (resolveExpiration(expiration, new Date()).kind === "unresolved")
-        {
-            isEnabled = false;
-        }
-        setDialogButtonEnabled(isEnabled);
-    }
-
-    useEffect(() =>
-    {
-        evaluateModalDialog();
-    });
 
     return (
         <section aria-labelledby="account-heading" className="rounded-card border border-line bg-surface p-6">
@@ -222,7 +201,7 @@ export function ListApiKeysSection({ session }: { readonly session: Session }): 
                 }}
                 title={text.api.create.header}
                 description={text.api.create.prompt}
-                footer={<Button onClick={handleCreate} disabled={busy || !dialogButtonEnabled}>{text.api.create.create}</Button>}
+                footer={<Button onClick={handleCreate} disabled={busy || !canCreate}>{text.api.create.create}</Button>}
             >
                 <TextField
                     label={text.api.create.name}
@@ -236,7 +215,6 @@ export function ListApiKeysSection({ session }: { readonly session: Session }): 
                     onChange={(event) =>
                     {
                         setTokenName(event.target.value);
-                        evaluateModalDialog();
                     }}
                 />
                 <br/>
@@ -259,48 +237,60 @@ export function ListApiKeysSection({ session }: { readonly session: Session }): 
                 <br/>
                 <h1 className="text-large font-semibold tracking-tight">{text.api.create.permissionsHeader}</h1>
                 <br/>
-                <Checkbox 
-                    label={text.api.create.permissions.account_read} 
-                    checked={permissionValues.has("permission_account_read")} 
-                    onChange={() => 
+                <Checkbox
+                    label={text.api.create.permissions.account_read}
+                    checked={permissionValues.has("permission_account_read")}
+                    onChange={() =>
                     {
-                        setPermissionValues((prev) => {
+                        setPermissionValues((prev) =>
+                        {
                             const next = new Set(prev);
-                            if(prev.has("permission_account_read")) {
-                                next.delete("permission_account_read");    
-                            } else {
+                            if(prev.has("permission_account_read"))
+                            {
+                                next.delete("permission_account_read");
+                            }
+                            else
+                            {
                                 next.add("permission_account_read");
                             }
                             return next;
                         });
                     }} />
                 <br/>
-                <Checkbox 
-                    label={text.api.create.permissions.account_write} 
-                    checked={permissionValues.has("permission_account_write")} 
-                    onChange={() => 
+                <Checkbox
+                    label={text.api.create.permissions.account_write}
+                    checked={permissionValues.has("permission_account_write")}
+                    onChange={() =>
                     {
-                        setPermissionValues((prev) => {
+                        setPermissionValues((prev) =>
+                        {
                             const next = new Set(prev);
-                            if(prev.has("permission_account_write")) {
-                                next.delete("permission_account_write");    
-                            } else {
+                            if(prev.has("permission_account_write"))
+                            {
+                                next.delete("permission_account_write");
+                            }
+                            else
+                            {
                                 next.add("permission_account_write");
                             }
                             return next;
                         });
                     }} />
                 <br/>
-                <Checkbox 
-                    label={text.api.create.permissions.send_messages} 
-                    checked={permissionValues.has("permission_send_messages")} 
-                    onChange={() => 
+                <Checkbox
+                    label={text.api.create.permissions.send_messages}
+                    checked={permissionValues.has("permission_send_messages")}
+                    onChange={() =>
                     {
-                        setPermissionValues((prev) => {
+                        setPermissionValues((prev) =>
+                        {
                             const next = new Set(prev);
-                            if(prev.has("permission_send_messages")) {
-                                next.delete("permission_send_messages");    
-                            } else {
+                            if(prev.has("permission_send_messages"))
+                            {
+                                next.delete("permission_send_messages");
+                            }
+                            else
+                            {
                                 next.add("permission_send_messages");
                             }
                             return next;

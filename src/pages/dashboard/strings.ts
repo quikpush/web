@@ -78,8 +78,8 @@ export const strings = defineStrings(
                     account_read: "Read Account",
                     account_write: "Write Account",
                     send_messages: "Send Messages",
-                }
-            }
+                },
+            },
         },
     },
     {
@@ -154,8 +154,8 @@ export const strings = defineStrings(
                     account_read: "Read Account",
                     account_write: "Write Account",
                     send_messages: "Envoyer des Messages",
-                }
-            }
+                },
+            },
         },
     },
 );
