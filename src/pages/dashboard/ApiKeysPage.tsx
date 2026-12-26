@@ -111,6 +111,9 @@ export interface NewToken
 /** @brief Result of createToken. `secret` is the token itself, which the API returns only this once. */
 export type CreateTokenResult = { readonly kind: "success"; readonly id: string; readonly secret: string } | Unauthorized | ApiFailure;
 
+/** @brief Result of deleteToken. `unauthorized` means the session is no longer valid. */
+export type DeleteTokenResult = { readonly kind: "success" } | Unauthorized | ApiFailure;
+
 /**
  * @brief Creates an access token.
  * @param token The session token.
@@ -135,6 +138,29 @@ export async function createToken(token: string, newToken: NewToken): Promise<Cr
             return { kind: "unexpected" };
         }
         return { kind: "success", id, secret };
+    }
+    if (raw.status === 401 || raw.status === 403)
+    {
+        return { kind: "unauthorized" };
+    }
+    return failureOf(raw);
+}
+
+/**
+ * @brief Deletes an access token. It stops working at once.
+ * @param token The session token.
+ * @param tokenHash The id of the token to delete.
+ */
+export async function deleteToken(token: string, tokenHash: string): Promise<DeleteTokenResult>
+{
+    const raw = await send("DELETE", `/v1/auth/tokens/${tokenHash}`, { token });
+    if (raw.kind === "unavailable")
+    {
+        return raw;
+    }
+    if (isSuccessStatus(raw.status))
+    {
+        return { kind: "success" };
     }
     if (raw.status === 401 || raw.status === 403)
     {
@@ -209,6 +235,19 @@ function AccessTokens({ session, added }: { readonly session: Session; readonly 
     const text = useStrings(strings);
     const [tokens, setTokens] = useState<readonly Token[] | null>(null);
     const [open, setOpen] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const [pendingIdDelete, setPendingIdDelete] = useState("");
+    const [deletedIds, setDeletedIds] = useState<readonly string[]>([]);
+    const [error, setError] = useState<{ readonly message: string } | null>(null);
+    const alertRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() =>
+    {
+        if (error !== null)
+        {
+            alertRef.current?.focus();
+        }
+    }, [error]);
 
     useEffect(() =>
     {
@@ -250,6 +289,7 @@ function AccessTokens({ session, added }: { readonly session: Session; readonly 
     }
 
     const listed = [...tokens, ...added.filter((token) => !tokens.some((other) => other.id === token.id))]
+        .filter((token) => !deletedIds.includes(token.id))
         .sort((a, b) => a.name.localeCompare(b.name));
     if (listed.length === 0)
     {
@@ -260,14 +300,52 @@ function AccessTokens({ session, added }: { readonly session: Session; readonly 
         );
     }
 
-    function handleDeleteToken(): void
+    async function handleDeleteToken(): Promise<void>
     {
-        console.log("Delete token");
+        if(pendingIdDelete.length === 0)
+        {
+            return;
+        }
+
+        setBusy(true);
+        setError(null);
+        const result = await deleteToken(session.token, pendingIdDelete);
+        switch (result.kind)
+        {
+            case "success":
+                break;
+            case "unauthorized":
+                expireSession();
+                return;
+            case "unavailable":
+                navigateToError("unavailable", "dashboard");
+                return;
+            case "unexpected":
+                navigateToError("unexpected", "dashboard");
+                return;
+            case "rejected":
+                // A 404 means the token is already gone, for example deleted in another tab.
+                if (result.status !== 404)
+                {
+                    setError({ message: text.api.deleteRejected });
+                    // Shows the error even if the dialog was closed in the meantime.
+                    setOpen(true);
+                    setBusy(false);
+                    return;
+                }
+                break;
+        }
+
+        setDeletedIds((prev) => [...prev, pendingIdDelete]);
+        setBusy(false);
         setOpen(false);
+        setPendingIdDelete("");
     }
 
-    function onDisplayDeleteModal(): void
+    function onDisplayDeleteModal(id: string): void
     {
+        setPendingIdDelete(id);
+        setError(null);
         setOpen(true);
     }
 
@@ -284,11 +362,19 @@ function AccessTokens({ session, added }: { readonly session: Session; readonly 
                 footer={
                     <Button
                         variant="danger"
-                        onClick={handleDeleteToken}>
+                        disabled={busy}
+                        aria-busy={busy}
+                        onClick={() =>
+                        {
+                            void handleDeleteToken();
+                        }}
+                    >
                         {text.api.deleteModalConfirm}
                     </Button>
                 }
-            />
+            >
+                {error !== null && <FocusableAlert ref={alertRef}>{error.message}</FocusableAlert>}
+            </Modal>
             <ul className="divide-y divide-line rounded-control border border-line">
                 {listed.map((token) => (
                     <li key={token.id} className="flex items-center justify-between gap-4 p-4">
@@ -296,7 +382,16 @@ function AccessTokens({ session, added }: { readonly session: Session; readonly 
                             <h2 className="font-semibold">{token.name}</h2>
                             <TokenDates token={token} />
                         </div>
-                        <Button variant="danger" onClick={onDisplayDeleteModal}>Delete</Button>
+                        <Button
+                            variant="danger"
+                            disabled={busy}
+                            onClick={() =>
+                            {
+                                onDisplayDeleteModal(token.id);
+                            }}
+                        >
+                            {text.api.deleteButton}
+                        </Button>
                     </li>
                 ))}
             </ul>

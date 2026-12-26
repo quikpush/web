@@ -208,3 +208,93 @@ describe("creating a token", () =>
         });
     });
 });
+
+describe("deleting a token", () =>
+{
+    const OTHER = { ...TOKEN, id: "2c".repeat(32), name: "ci" };
+    const ROUTE = `DELETE /v1/auth/tokens/${TOKEN.id}`;
+    const CONFIRM = "I understand, delete this token";
+
+    beforeEach(() =>
+    {
+        // jsdom does not implement the dialog methods.
+        HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement): void
+        {
+            this.setAttribute("open", "");
+        };
+        HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement): void
+        {
+            this.removeAttribute("open");
+        };
+    });
+
+    async function confirmDelete(answer: ApiAnswer): Promise<Mock<typeof fetch>>
+    {
+        const api = mockApi({ "GET /v1/auth/tokens": jsonResponse(200, { tokens: [TOKEN, OTHER] }), [ROUTE]: answer });
+        renderPage(<ListApiKeysSection session={{ username: TEST_USERNAME, token: TEST_TOKEN, userId: TEST_USERID, signedInAt: Date.now() }} />);
+        const [first] = await screen.findAllByRole("button", { name: "Delete" });
+        if (first === undefined)
+        {
+            throw new Error("No delete button");
+        }
+        await userEvent.click(first);
+        expect(callsTo(api, ROUTE)).toBe(0);
+        await userEvent.click(screen.getByRole("button", { name: CONFIRM }));
+        return api;
+    }
+
+    it.each([
+        ["204", new Response(null, { status: 204 })],
+        ["404, as it is already gone", jsonResponse(404, { error: "Token could not be found" })],
+    ])("removes only that token on a %s", async (_name, answer) =>
+    {
+        const api = await confirmDelete(answer);
+
+        await waitFor(() =>
+        {
+            expect(screen.queryByRole("heading", { name: "backup script" })).toBeNull();
+        });
+        expect(screen.getByRole("heading", { name: "ci" })).toBeInTheDocument();
+        expect(screen.queryByRole("dialog")).toBeNull();
+        expect(callsTo(api, ROUTE)).toBe(1);
+    });
+
+    it("keeps the token and the dialog on another 4xx, and clears the error on reopening", async () =>
+    {
+        await confirmDelete(jsonResponse(429, { error: "server text" }));
+
+        expect(await screen.findByText("The token could not be deleted. Try again later.")).toBeInTheDocument();
+        expect(screen.queryByText("server text")).toBeNull();
+        expect(screen.getByRole("heading", { name: "backup script" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: CONFIRM })).toBeEnabled();
+
+        await userEvent.click(screen.getByRole("button", { name: "Close" }));
+        for (const button of screen.getAllByRole("button", { name: "Delete" }).slice(0, 1))
+        {
+            await userEvent.click(button);
+        }
+        expect(screen.queryByText("The token could not be deleted. Try again later.")).toBeNull();
+    });
+
+    it("opens the error page when the API is down", async () =>
+    {
+        const assign = spyOnNavigation();
+        await confirmDelete(jsonResponse(503));
+
+        await waitFor(() =>
+        {
+            expect(assign).toHaveBeenCalledWith("/error.html?code=unavailable&from=dashboard");
+        });
+    });
+
+    it("ends the session on 401", async () =>
+    {
+        const assign = spyOnNavigation();
+        await confirmDelete(jsonResponse(401));
+
+        await waitFor(() =>
+        {
+            expect(assign).toHaveBeenCalledWith("/login.html");
+        });
+    });
+});

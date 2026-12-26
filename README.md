@@ -110,6 +110,7 @@ It uses these endpoints:
 | `POST /v1/auth/validate` | Check a stored session when the dashboard opens |
 | `GET /v1/auth/tokens` | List the access tokens |
 | `POST /v1/auth/tokens` | Create an access token |
+| `DELETE /v1/auth/tokens/{token-id}` | Delete an access token |
 | `DELETE /v1/users/me` | Delete the account |
 | `GET /openapi.yaml`, `GET /openapi.fr.yaml` | Show the API reference in English or French |
 
