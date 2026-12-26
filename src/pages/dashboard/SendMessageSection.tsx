@@ -75,8 +75,7 @@ export interface SendMessageSectionProps
  */
 export function SendMessageSection({ session }: SendMessageSectionProps): ReactElement
 {
-    const dictionary = useStrings(strings);
-    const text = dictionary.sendMessage;
+    const text = useStrings(strings);
     const { language } = useLanguage();
     const [typed, setTyped] = useState("");
     // Null until edited, so the default title follows the language.
@@ -90,7 +89,7 @@ export function SendMessageSection({ session }: SendMessageSectionProps): ReactE
     const [tooLarge, setTooLarge] = useState(false);
     const [busy, setBusy] = useState(false);
     const submitting = useRef(false);
-    const title = editedTitle ?? text.message.title;
+    const title = editedTitle ?? text.sendMessage.message.title;
 
     const loadDevices = async (): Promise<void> =>
     {
@@ -130,19 +129,27 @@ export function SendMessageSection({ session }: SendMessageSectionProps): ReactE
         return data;
     };
 
+    // The other options are kept for the next message.
+    const resetMessage = (): void =>
+    {
+        setTyped("");
+        setEditedTitle(null);
+        setChannel("");
+    };
+
     const showSummary = (summary: SendSummary): void =>
     {
         const delivered = summary.sent > 0;
         toast(
             <>
-                <p>{delivered ? text.success : text.noDeviceReached}</p>
-                <p className="text-sm">{formatString(text.summary, { ...summary })}</p>
+                <p>{delivered ? text.sendMessage.success : text.sendMessage.noDeviceReached}</p>
+                <p className="text-sm">{formatString(text.sendMessage.summary, { ...summary })}</p>
             </>,
             { icon: delivered ? SUCCESS_ICON : ERROR_ICON, duration: SUMMARY_DURATION_MS },
         );
         if (delivered)
         {
-            setTyped("");
+            resetMessage();
         }
     };
 
@@ -177,31 +184,31 @@ export function SendMessageSection({ session }: SendMessageSectionProps): ReactE
         }
         else if (succeeded && isAccepted(result.body))
         {
-            setTyped("");
-            toast(text.accepted, { icon: SUCCESS_ICON });
+            resetMessage();
+            toast(text.sendMessage.accepted, { icon: SUCCESS_ICON });
         }
         else
         {
-            toast(text.error, { icon: ERROR_ICON });
+            toast(text.sendMessage.error, { icon: ERROR_ICON });
         }
 
         setBusy(false);
         submitting.current = false;
     };
 
-    let excludeHint: string = text.exclude.hint;
+    let excludeHint: string = text.sendMessage.exclude.hint;
     if (devicesStatus === "loading")
     {
-        excludeHint = text.exclude.loading;
+        excludeHint = text.sendMessage.exclude.loading;
     }
     else if (devicesStatus === "loaded" && devices.length === 0)
     {
-        excludeHint = dictionary.listDevices.noDevices;
+        excludeHint = text.listDevices.noDevices;
     }
 
     return (
         <section aria-labelledby="message-heading" className="rounded-card border border-line bg-surface p-6">
-            <h2 id="message-heading" className="text-lg font-semibold tracking-tight">{text.heading}</h2>
+            <h2 id="message-heading" className="text-lg font-semibold tracking-tight">{text.sendMessage.heading}</h2>
             <br/>
 
             <form
@@ -214,7 +221,7 @@ export function SendMessageSection({ session }: SendMessageSectionProps): ReactE
                 }}
             >
                 <TextField
-                    label={text.titleLabel}
+                    label={text.sendMessage.titleLabel}
                     name="messageTitle"
                     autoComplete="off"
                     value={title}
@@ -226,14 +233,14 @@ export function SendMessageSection({ session }: SendMessageSectionProps): ReactE
                     }}
                 />
                 <TextField
-                    label={text.prompt}
+                    label={text.sendMessage.prompt}
                     name="messageToSend"
                     autoComplete="off"
                     autoCapitalize="none"
                     autoCorrect="off"
                     spellCheck={false}
                     value={typed}
-                    error={tooLarge ? text.tooLarge : undefined}
+                    error={tooLarge ? text.sendMessage.tooLarge : undefined}
                     disabled={busy}
                     onChange={(event) =>
                     {
@@ -251,10 +258,10 @@ export function SendMessageSection({ session }: SendMessageSectionProps): ReactE
                         }
                     }}
                 >
-                    <summary className="cursor-pointer text-sm font-medium text-ink">{text.advanced}</summary>
+                    <summary className="cursor-pointer text-sm font-medium text-ink">{text.sendMessage.advanced}</summary>
                     <div className="mt-4 space-y-4">
                         <Select
-                            label={text.priority.label}
+                            label={text.sendMessage.priority.label}
                             name="messagePriority"
                             value={priority}
                             disabled={busy}
@@ -264,12 +271,12 @@ export function SendMessageSection({ session }: SendMessageSectionProps): ReactE
                             }}
                         >
                             {PRIORITIES.map((value) => (
-                                <option key={value} value={value}>{text.priority[value]}</option>
+                                <option key={value} value={value}>{text.sendMessage.priority[value]}</option>
                             ))}
                         </Select>
                         <TextField
-                            label={text.channel.label}
-                            hint={text.channel.hint}
+                            label={text.sendMessage.channel.label}
+                            hint={text.sendMessage.channel.hint}
                             name="messageChannel"
                             autoComplete="off"
                             autoCapitalize="none"
@@ -284,9 +291,9 @@ export function SendMessageSection({ session }: SendMessageSectionProps): ReactE
                             }}
                         />
                         <Select
-                            label={text.exclude.label}
+                            label={text.sendMessage.exclude.label}
                             hint={excludeHint}
-                            error={devicesStatus === "failed" ? text.exclude.failed : undefined}
+                            error={devicesStatus === "failed" ? text.sendMessage.exclude.failed : undefined}
                             name="messageExcludedDevice"
                             value={excludedToken}
                             disabled={busy}
@@ -295,7 +302,7 @@ export function SendMessageSection({ session }: SendMessageSectionProps): ReactE
                                 setExcludedToken(event.target.value);
                             }}
                         >
-                            <option value="">{text.exclude.none}</option>
+                            <option value="">{text.sendMessage.exclude.none}</option>
                             {devices.map((device) => (
                                 <option key={device.token} value={device.token}>
                                     {`${device.name} (${device.platform}, ${new Date(device.last_seen).toLocaleString(DATE_LOCALES[language])})`}
@@ -303,8 +310,8 @@ export function SendMessageSection({ session }: SendMessageSectionProps): ReactE
                             ))}
                         </Select>
                         <Checkbox
-                            label={text.wait.label}
-                            hint={text.wait.hint}
+                            label={text.sendMessage.wait.label}
+                            hint={text.sendMessage.wait.hint}
                             name="messageWait"
                             checked={wait}
                             disabled={busy}
@@ -316,7 +323,7 @@ export function SendMessageSection({ session }: SendMessageSectionProps): ReactE
                     </div>
                 </details>
                 <Button type="submit" disabled={busy} aria-busy={busy}>
-                    {busy ? text.submitting : text.submit}
+                    {busy ? text.sendMessage.submitting : text.sendMessage.submit}
                 </Button>
             </form>
         </section>
