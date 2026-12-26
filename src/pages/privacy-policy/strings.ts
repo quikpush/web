@@ -50,8 +50,8 @@ export const strings = defineStrings(
         title: "Privacy policy | QuikPush",
         description: "How QuikPush handles your personal data: what we keep, why, for how long, and your rights.",
         heading: "Privacy policy",
-        effective: "Effective date: 2026-12-18",
-        updated: "Last updated: 2026-12-18",
+        effective: "Effective date: 2026-12-26",
+        updated: "Last updated: 2026-12-26",
         summaryTitle: "In short",
         summary: [
             "We keep only the data listed in this policy, and nothing else.",
@@ -83,7 +83,8 @@ export const strings = defineStrings(
                         ["Password", "To check that it is you when you sign in. It is stored only as a hash, never in a readable form.", "Until you delete your account."],
                         ["Account identifier and times", "A random identifier (a UUID) that designates your account, with the times the account was created and updated.", "Until you delete your account."],
                         ["Sessions", "To keep you signed in. A session has a token, a creation time and an expiry time.", "Up to 30 days per session, and they are deleted with your account."],
-                        ["Registered devices", "To send your notifications to your devices. For each device the app registers, we keep its push token, its platform (android or ios) and the time it last registered.", "A device that has not registered again for 30 days is no longer sent to. Its entry is removed at the next message to your account, or when the account is deleted."],
+                        ["Access tokens", "To let you create tokens for your own applications and scripts. For each token you create, we keep a hash of the token, its name, the description you give it, its permissions, and the times it was created, expires and was last used.", "Until you delete the token or your account. An expired token stays in your list until then."],
+                        ["Registered devices", "To send your notifications to your devices. For each device the app registers, we keep its name, its push token, its platform (android or ios) and the time it last registered.", "A device that has not registered again for 30 days is no longer sent to. Its entry is removed at the next message to your account, or when the account is deleted."],
                         ["Device public key", "So that senders can encrypt notifications for your device. Each device creates its own pair of keys. The private key never leaves the device, and we never have it.", "Only the current public key is kept. It is replaced when the device rotates its key, and removed with the device's entry."],
                         ["Notification contents", "They are encrypted end to end before they are sent. We pass them on to deliver the notification and cannot read them.", "Not stored in our database. Received messages are kept on your device."],
                         ["Server logs", "To check that delivery works and to find errors. They hold your account identifier, a hash of the device token, delivery counts and error details.", "At most 30 days."],
@@ -131,7 +132,7 @@ export const strings = defineStrings(
                 },
                 after: [
                     "Notification contents are end-to-end encrypted, so QuikPush, Google, Apple and Cloudflare cannot read them. They still see what is needed to deliver them: the push token (Google and Apple), the recipient account (QuikPush and Cloudflare), and the time and size of each notification.",
-                    "To be honest about the rest: Cloudflare also carries the other traffic to the website and the API, and it can technically read that traffic. This includes the username, email address and password you send when you sign in or register, and your session tokens.",
+                    "To be honest about the rest: Cloudflare also carries the other traffic to the website and the API, and it can technically read that traffic. This includes the username, email address and password you send when you sign in or register, your session tokens, and your access tokens when you create them.",
                 ],
             }),
             section("location", "Where your data is", {
@@ -143,7 +144,7 @@ export const strings = defineStrings(
             section("deletion", "Deleting your account", {
                 intro: ["You can delete your account at any time, by yourself, from the [dashboard](dashboard). Deletion is permanent."],
                 items: [
-                    "Your account, your sessions and your registered devices are deleted right away.",
+                    "Your account, your sessions, your access tokens and your registered devices are deleted right away.",
                     "Backups and logs are gone within 30 days.",
                 ],
             }),
@@ -196,6 +197,7 @@ export const strings = defineStrings(
                     caption: "Changes to this policy",
                     head: ["Date", "Change"],
                     rows: [
+                        ["2026-12-26", "Added access tokens, which you can create in the dashboard, and the name of each registered device to the data we handle."],
                         ["2026-12-18", "First version."],
                     ],
                 },
@@ -206,8 +208,8 @@ export const strings = defineStrings(
         title: "Politique de confidentialité | QuikPush",
         description: "Comment QuikPush traite vos renseignements personnels : ce que nous conservons, pourquoi, pendant combien de temps, et vos droits.",
         heading: "Politique de confidentialité",
-        effective: "Date d'entrée en vigueur : 2026-12-18",
-        updated: "Dernière mise à jour : 2026-12-18",
+        effective: "Date d'entrée en vigueur : 2026-12-26",
+        updated: "Dernière mise à jour : 2026-12-26",
         summaryTitle: "En bref",
         summary: [
             "Nous ne conservons que les données énumérées dans cette politique, et rien d'autre.",
@@ -239,7 +241,8 @@ export const strings = defineStrings(
                         ["Mot de passe", "Pour vérifier qu'il s'agit bien de vous lors de la connexion. Il est conservé uniquement sous forme d'empreinte (hash), jamais sous une forme lisible.", "Jusqu'à la suppression de votre compte."],
                         ["Identifiant du compte et dates", "Un identifiant aléatoire (un UUID) qui désigne votre compte, avec les dates de création et de mise à jour du compte.", "Jusqu'à la suppression de votre compte."],
                         ["Sessions", "Pour vous garder connecté. Une session comporte un jeton, une date de création et une date d'expiration.", "Jusqu'à 30 jours par session, et elles sont supprimées avec votre compte."],
-                        ["Appareils enregistrés", "Pour envoyer vos notifications à vos appareils. Pour chaque appareil que l'application enregistre, nous conservons son jeton push, sa plateforme (android ou ios) et la date de son dernier enregistrement.", "Un appareil qui ne s'est pas enregistré de nouveau depuis 30 jours ne reçoit plus d'envois. Son entrée est supprimée lors du prochain message adressé à votre compte, ou lors de la suppression du compte."],
+                        ["Jetons d'accès", "Pour vous permettre de créer des jetons pour vos propres applications et scripts. Pour chaque jeton que vous créez, nous conservons une empreinte du jeton, son nom, la description que vous lui donnez, ses droits d'accès, ainsi que ses dates de création, d'expiration et de dernière utilisation.", "Jusqu'à ce que vous supprimiez le jeton ou votre compte. D'ici là, un jeton expiré reste dans votre liste."],
+                        ["Appareils enregistrés", "Pour envoyer vos notifications à vos appareils. Pour chaque appareil que l'application enregistre, nous conservons son nom, son jeton push, sa plateforme (android ou ios) et la date de son dernier enregistrement.", "Un appareil qui ne s'est pas enregistré de nouveau depuis 30 jours ne reçoit plus d'envois. Son entrée est supprimée lors du prochain message adressé à votre compte, ou lors de la suppression du compte."],
                         ["Clé publique de l'appareil", "Pour que les expéditeurs puissent chiffrer les notifications destinées à votre appareil. Chaque appareil crée sa propre paire de clés. La clé privée ne quitte jamais l'appareil, et nous ne l'avons jamais.", "Seule la clé publique actuelle est conservée. Elle est remplacée lorsque l'appareil renouvelle sa clé, et supprimée avec l'entrée de l'appareil."],
                         ["Contenu des notifications", "Il est chiffré de bout en bout avant son envoi. Nous le transmettons pour livrer la notification et ne pouvons pas le lire.", "Non conservé dans notre base de données. Les messages reçus sont conservés sur votre appareil."],
                         ["Journaux du serveur", "Pour vérifier que la livraison fonctionne et pour repérer les erreurs. Ils contiennent l'identifiant de votre compte, une empreinte du jeton de l'appareil, des compteurs de livraison et le détail des erreurs.", "30 jours au maximum."],
@@ -287,7 +290,7 @@ export const strings = defineStrings(
                 },
                 after: [
                     "Le contenu des notifications est chiffré de bout en bout : QuikPush, Google, Apple et Cloudflare ne peuvent donc pas le lire. Ils voient tout de même ce qui est nécessaire à la livraison : le jeton push (Google et Apple), le compte destinataire (QuikPush et Cloudflare), ainsi que l'heure et la taille de chaque notification.",
-                    "Soyons honnêtes pour le reste : Cloudflare achemine aussi le reste du trafic vers le site web et l'API, et peut techniquement le lire. Cela comprend le nom d'utilisateur, l'adresse courriel et le mot de passe que vous envoyez lorsque vous vous connectez ou créez un compte, ainsi que vos jetons de session.",
+                    "Soyons honnêtes pour le reste : Cloudflare achemine aussi le reste du trafic vers le site web et l'API, et peut techniquement le lire. Cela comprend le nom d'utilisateur, l'adresse courriel et le mot de passe que vous envoyez lorsque vous vous connectez ou créez un compte, vos jetons de session, ainsi que vos jetons d'accès lorsque vous les créez.",
                 ],
             }),
             section("location", "Où se trouvent vos données", {
@@ -299,7 +302,7 @@ export const strings = defineStrings(
             section("deletion", "Supprimer votre compte", {
                 intro: ["Vous pouvez supprimer votre compte en tout temps, vous-même, depuis le [tableau de bord](dashboard). La suppression est définitive."],
                 items: [
-                    "Votre compte, vos sessions et vos appareils enregistrés sont supprimés immédiatement.",
+                    "Votre compte, vos sessions, vos jetons d'accès et vos appareils enregistrés sont supprimés immédiatement.",
                     "Les copies de sauvegarde et les journaux disparaissent dans un délai de 30 jours.",
                 ],
             }),
@@ -352,6 +355,7 @@ export const strings = defineStrings(
                     caption: "Modifications de cette politique",
                     head: ["Date", "Modification"],
                     rows: [
+                        ["2026-12-26", "Ajout, aux données que nous traitons, des jetons d'accès, que vous pouvez créer dans le tableau de bord, et du nom de chaque appareil enregistré."],
                         ["2026-12-18", "Première version."],
                     ],
                 },
