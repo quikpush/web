@@ -1,8 +1,9 @@
 # QuikPush Web
 
 The quikpu.sh website for QuikPush. It explains the service and lets people create an
-account, sign in, and delete their account. It is a static site: Vite builds one HTML
-page per page, each with a small React script, and any web server can host the result.
+account, sign in, send a message to their devices, manage their access tokens, and delete
+their account. It is a static site: Vite builds one HTML page per page, each with a small
+React script, and any web server can host the result.
 
 ## Status
 
@@ -17,7 +18,7 @@ QuikPush API; it has no backend of its own.
 | `api.html` | API reference, read from the OpenAPI file of the server |
 | `login.html` | Sign in |
 | `register.html` | Create an account |
-| `dashboard.html` | The signed-in account, log out and account deletion |
+| `dashboard.html` | The signed-in account: send a message, access tokens, devices, log out and account deletion |
 | `error.html` | Shown when the API is down, and for server errors from Apache |
 | `404.html` | Page not found |
 | `privacy-policy.html` | The privacy policy |
@@ -111,8 +112,26 @@ It uses these endpoints:
 | `GET /v1/auth/tokens` | List the access tokens |
 | `POST /v1/auth/tokens` | Create an access token |
 | `DELETE /v1/auth/tokens/{token-id}` | Delete an access token |
+| `GET /v1/devices` | List the registered devices |
+| `POST /v1/users/{user-id}/messages` | Send a message to the devices of the account |
 | `DELETE /v1/users/me` | Delete the account |
 | `GET /openapi.yaml`, `GET /openapi.fr.yaml` | Show the API reference in English or French |
+
+## Access tokens
+
+The dashboard creates, lists and deletes access tokens. The API returns a new token only
+once, so the page shows it until it is dismissed and never stores it.
+
+The API takes the permissions of a token as a number. The site adds up these bits, and the
+server must give them the same meaning:
+
+| Bit | Permission |
+|-----|------------|
+| `0x1` | Read the account |
+| `0x2` | Write the account |
+| `0x4` | Send messages |
+
+A token expires at the start of the chosen day, in the time zone of the browser, or never.
 
 ## Privacy policy
 
