@@ -47,6 +47,11 @@ export const strings = defineStrings(
             platform: "Platform",
             hash: "Hash",
             lastSeen: "Last Seen",
+            noDevices: "No devices registered.",
+            copy: "Copy",
+            copied: "Copied!",
+            copyFailed: "Copy failed",
+            copyLabel: "Copy full device ID",
         },
         api : {
             heading: "Access Tokens",
@@ -143,6 +148,11 @@ export const strings = defineStrings(
             platform: "Plateforme",
             hash: "Empreinte",
             lastSeen: "Dernière activité",
+            noDevices: "Aucun appareil enregistré.",
+            copy: "Copier",
+            copied: "Copié!",
+            copyFailed: "Échec de la copie",
+            copyLabel: "Copier l'identifiant complet de l'appareil",
         },
         api : {
             heading: "Jetons d'accès",

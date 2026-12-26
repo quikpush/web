@@ -4,12 +4,16 @@
 
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import { expireSession, type Session } from "../../session";
-import { useStrings } from "../../i18n";
+import { useLanguage, useStrings } from "../../i18n";
 import { strings } from "./strings";
 import { isSuccessStatus, send } from "../../api/send";
 import { failureOf, type ApiFailure, type Unauthorized } from "../../api/authApi";
 import { navigateToError } from "../../navigation";
 import { LoadingIndicator } from "../../components";
+import { DATE_LOCALES } from "./tokenExpiration";
+
+/** The last millisecond a Date can hold. */
+const MAX_MILLISECONDS = 8.64e15;
 
 /** @brief Props of ListDevicesSection. */
 export interface ListDevicesSectionProps
@@ -21,12 +25,37 @@ export interface Device
 {
     readonly name: string;
     readonly token: string;
+    /** @brief In milliseconds since 1970-01-01 UTC. */
     readonly last_seen: number;
     readonly platform: string;
 }
 
 /** @brief Result of getDevices. `unauthorized` means the session is no longer valid. */
 export type GetDevicesResult = { readonly kind: "success"; readonly devices: readonly Device[] } | Unauthorized | ApiFailure;
+
+function isDevice(value: unknown): value is Device
+{
+    if (typeof value !== "object" || value === null)
+    {
+        return false;
+    }
+    const device = value as Record<string, unknown>;
+    return typeof device.name === "string"
+        && typeof device.token === "string" && device.token !== ""
+        && typeof device.last_seen === "number" && Number.isSafeInteger(device.last_seen)
+        && Math.abs(device.last_seen) <= MAX_MILLISECONDS
+        && typeof device.platform === "string";
+}
+
+function devicesOf(body: unknown): readonly Device[] | null
+{
+    if (typeof body !== "object" || body === null || !("devices" in body) || !Array.isArray(body.devices))
+    {
+        return null;
+    }
+    const devices: readonly unknown[] = body.devices;
+    return devices.every(isDevice) ? devices : null;
+}
 
 async function sha256(message: string): Promise<string>
 {
@@ -47,8 +76,8 @@ export async function getDevices(token: string): Promise<GetDevicesResult>
     }
     if (isSuccessStatus(raw.status))
     {
-        const body = raw.body as { readonly devices: readonly Device[] };
-        return { kind: "success", devices: body.devices };
+        const devices = devicesOf(raw.body);
+        return devices === null ? { kind: "unexpected" } : { kind: "success", devices };
     }
     if (raw.status === 401 || raw.status === 403)
     {
@@ -65,6 +94,7 @@ async function shorten(id: string) : Promise<string>
 
 export function DeviceId({ id }: { id: string }): ReactElement
 {
+    const text = useStrings(strings).listDevices;
     const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
     const timer = useRef<number | undefined>(undefined);
 
@@ -95,15 +125,15 @@ export function DeviceId({ id }: { id: string }): ReactElement
     {
         if(status === "copied")
         {
-            return "Copied!";
+            return text.copied;
         }
         else if(status === "failed")
         {
-            return "Copy failed";
+            return text.copyFailed;
         }
         else
         {
-            return "Copy";
+            return text.copy;
         }
     }
 
@@ -139,7 +169,7 @@ export function DeviceId({ id }: { id: string }): ReactElement
                 {
                     void updateStatus();
                 }}
-                aria-label="Copy full device ID"
+                aria-label={text.copyLabel}
                 className="cursor-pointer text-blue-600 hover:underline focus-visible:outline-2 dark:text-blue-400"
             >
                 <span aria-live="polite">
@@ -151,11 +181,12 @@ export function DeviceId({ id }: { id: string }): ReactElement
 }
 
 /**
- * @brief The danger zone: a real form that deletes the account once the username is typed exactly.
+ * @brief Lists the registered devices of the account.
  */
 export function ListDevicesSection({ session }: ListDevicesSectionProps): ReactElement
 {
     const text = useStrings(strings);
+    const { language } = useLanguage();
     const [devices, setDevices] = useState<readonly Device[] | null>(null);
 
     useEffect(() =>
@@ -196,7 +227,7 @@ export function ListDevicesSection({ session }: ListDevicesSectionProps): ReactE
     }
     if (devices.length === 0)
     {
-        return <p>No devices registered.</p>;
+        return <p>{text.listDevices.noDevices}</p>;
     }
 
     return (
@@ -217,7 +248,7 @@ export function ListDevicesSection({ session }: ListDevicesSectionProps): ReactE
                                 <td scope="row" className="px-6 py-4 font-medium text-ink whitespace-nowrap">{device.name}</td>
                                 <td className="px-6 py-4">{device.platform}</td>
                                 <td className="px-6 py-4"><DeviceId id={device.token} /></td>
-                                <td className="px-6 py-4">{new Date(device.last_seen).toLocaleString()}</td>
+                                <td className="px-6 py-4">{new Date(device.last_seen).toLocaleString(DATE_LOCALES[language])}</td>
                             </tr>
                         ))}
                     </tbody>
