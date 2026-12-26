@@ -159,7 +159,7 @@ describe("SendMessageSection", () =>
         const user = userEvent.setup();
 
         expect(screen.getByRole("region", { name: "Envoyer un message" })).toBeInTheDocument();
-        await user.type(screen.getByLabelText("Écrire votre message:"), "Bonjour{Enter}");
+        await user.type(screen.getByLabelText("Écrivez votre message :"), "Bonjour{Enter}");
 
         expect(await screen.findByText("Message envoyé")).toBeInTheDocument();
         expect(bodyOfCall(api, 0)).toMatchObject({ data: { title: "Tableau de bord", message: "Bonjour" } });
