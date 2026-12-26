@@ -195,6 +195,26 @@ describe("SendMessageSection", () =>
         });
     });
 
+    it.each([
+        { name: "resets the title and the channel once devices got the message", answer: jsonResponse(200, SUMMARY), toastText: "Message sent", title: "Dashboard", channel: "" },
+        { name: "resets the title and the channel once the message is accepted", answer: jsonResponse(202, { status: "accepted" }), toastText: "Message accepted. It is being sent in the background.", title: "Dashboard", channel: "" },
+        { name: "keeps the title and the channel when no device got the message", answer: jsonResponse(200, { ...SUMMARY, sent: 0 }), toastText: "No device got the message", title: "Deploy finished", channel: "deploys" },
+    ])("$name", async ({ answer, toastText, title, channel }) =>
+    {
+        renderSection(answer);
+        const user = userEvent.setup();
+
+        await user.clear(screen.getByLabelText("Title:"));
+        await user.type(screen.getByLabelText("Title:"), "Deploy finished");
+        await user.click(screen.getByText("Advanced options"));
+        await user.type(screen.getByLabelText("Channel"), "deploys");
+        await user.type(messageField(), "Hello{Enter}");
+
+        expect(await screen.findByText(toastText)).toBeInTheDocument();
+        expect(screen.getByLabelText("Title:")).toHaveValue(title);
+        expect(screen.getByLabelText("Channel")).toHaveValue(channel);
+    });
+
     it("leaves an empty title out", async () =>
     {
         const api = renderSection(jsonResponse(200, SUMMARY));

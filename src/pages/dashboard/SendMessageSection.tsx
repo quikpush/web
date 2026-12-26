@@ -129,6 +129,14 @@ export function SendMessageSection({ session }: SendMessageSectionProps): ReactE
         return data;
     };
 
+    // The other options are kept for the next message.
+    const resetMessage = (): void =>
+    {
+        setTyped("");
+        setEditedTitle(null);
+        setChannel("");
+    };
+
     const showSummary = (summary: SendSummary): void =>
     {
         const delivered = summary.sent > 0;
@@ -141,7 +149,7 @@ export function SendMessageSection({ session }: SendMessageSectionProps): ReactE
         );
         if (delivered)
         {
-            setTyped("");
+            resetMessage();
         }
     };
 
@@ -176,7 +184,7 @@ export function SendMessageSection({ session }: SendMessageSectionProps): ReactE
         }
         else if (succeeded && isAccepted(result.body))
         {
-            setTyped("");
+            resetMessage();
             toast(text.sendMessage.accepted, { icon: SUCCESS_ICON });
         }
         else
