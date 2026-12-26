@@ -15,4 +15,6 @@ export { LoadingIndicator, type LoadingIndicatorProps } from "./LoadingIndicator
 export { Logo, LogoMark, type LogoProps } from "./Logo";
 export { Modal, type ModalProps, type ModalSize } from "./Modal";
 export { NoticeAlert, type NoticeAlertProps } from "./NoticeAlert";
+export { Select, type SelectProps } from "./Select";
+export { TextBox, type TextBoxProps } from "./TextBox";
 export { TextField, type TextFieldProps } from "./TextField";

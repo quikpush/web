@@ -35,7 +35,7 @@ async function sha256(message: string): Promise<string>
 }
 
 /**
- * @brief Permanently deletes the signed-in account.
+ * @brief Fetches the registered devices for the associated account.
  * @param token The session token.
  */
 export async function getDevices(token: string): Promise<GetDevicesResult>

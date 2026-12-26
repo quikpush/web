@@ -56,6 +56,30 @@ export const strings = defineStrings(
             deleteModalTitle: "Are you sure you want to delete this token?",
             deleteModalDescription: "Any applications or scripts using this token will no longer be able to access the QuikPush API. You cannot undo this action.",
             deleteModalConfirm: "I understand, delete this token",
+            noTokens: "No tokens are available",
+            create: {
+                header: "Create new Token",
+                prompt: "Complete the following fields. Any fields marked with '*' are required",
+                name: "Token Name*",
+                description: "Description",
+                expiration: {
+                    label: "Expiration",
+                    presetOption: "{days} days ({date})",
+                    custom: "Custom",
+                    none: "No expiration",
+                    customDate: "Expiration date",
+                    expiresOn: "The token will expire on {date}",
+                    neverExpires: "The token will never expire!",
+                    invalidDate: "Enter a valid date, tomorrow or later.",
+                },
+                permissionsHeader: "Permissions",
+                create: "Create",
+                permissions: {
+                    account_read: "Read Account",
+                    account_write: "Write Account",
+                    send_messages: "Send Messages",
+                }
+            }
         },
     },
     {
@@ -108,6 +132,30 @@ export const strings = defineStrings(
             deleteModalTitle: "Est-ce que vous êtes certain que vous aimeriez effacer cet jeton?",
             deleteModalDescription: "N'importe quel applications ou scripts qui utilise cet jeton ne sera plus capable d'acceder l'API de QuikPush. Vous ne pouvez pas annuler cette action une fois complété.",
             deleteModalConfirm: "I understand, delete this token",
+            noTokens: "Aucune jetons disponible",
+            create: {
+                header: "Créer un nouveau Jeton",
+                prompt: "Completer les champs suivant. Les champes etiquetté avec '*' sont requis.",
+                name: "Nom de Jeton*",
+                description: "Description",
+                expiration: {
+                    label: "Expiration",
+                    presetOption: "{days} jours ({date})",
+                    custom: "Personnalisée",
+                    none: "Aucune expiration",
+                    customDate: "Date d'expiration",
+                    expiresOn: "Le jeton expirera le {date}",
+                    neverExpires: "Le jeton n'expirera jamais!",
+                    invalidDate: "Saisissez une date valide, à partir de demain.",
+                },
+                permissionsHeader: "Droits d'accès",
+                create: "Créer",
+                permissions: {
+                    account_read: "Read Account",
+                    account_write: "Write Account",
+                    send_messages: "Envoyer des Messages",
+                }
+            }
         },
     },
 );
