@@ -15,6 +15,7 @@ import { strings } from "./strings";
 import { Toaster } from "./Toaster";
 import { DASHBOARD_TABS, useDashboardTab } from "./dashboardTabs";
 import { ListApiKeysSection } from "./ApiKeysPage";
+import { OverviewSection } from "./OverviewSection";
 
 /**
  * @brief The Dashboard page. Nothing about the account is shown until the API has confirmed the session.
@@ -139,7 +140,7 @@ function DashboardContent({ session }: { readonly session: Session }): ReactElem
                 ))}
             </div>
             <div role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" hidden={tab !== "overview"} tabIndex={0}>
-                Overview
+                <OverviewSection session={session} />
             </div>
 
             <div role="tabpanel" id="panel-send" aria-labelledby="tab-send" hidden={tab !== "send"} tabIndex={1}>
