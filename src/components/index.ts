@@ -18,3 +18,4 @@ export { NoticeAlert, type NoticeAlertProps } from "./NoticeAlert";
 export { Select, type SelectProps } from "./Select";
 export { TextBox, type TextBoxProps } from "./TextBox";
 export { TextField, type TextFieldProps } from "./TextField";
+export { TIME_PERIODS, TimePeriodSwitcher, type TimePeriod, type TimePeriodSwitcherProps } from "./TimePeriodSwitcher";

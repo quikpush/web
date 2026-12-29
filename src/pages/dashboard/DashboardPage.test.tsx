@@ -26,6 +26,13 @@ const VALID_SESSION: ApiRoutes = {
     "POST /v1/auth/validate": jsonResponse(200),
     "GET /v1/devices": jsonResponse(200, { devices: [] }),
     "GET /v1/auth/tokens": jsonResponse(200, { tokens: [] }),
+    "GET /v1/users/me/usage": jsonResponse(200, {
+        plan: "free",
+        limits: { calls_per_minute: 60, calls_per_month: 100000, messages_per_day: 5000, messages_per_month: 25000 },
+        current: { calls_this_month: 0, messages_today: 0, messages_this_month: 0 },
+        granularity: "day",
+        usage: [],
+    }),
 };
 
 beforeEach(() =>
