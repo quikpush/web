@@ -164,6 +164,7 @@ export const strings = defineStrings(
             tooManyCalls: "Too many requests. Wait a minute, then try again.",
             retry: "Try again",
             apiCallsMonth: "API calls this month",
+            apiCallsInfo: "API call limits are not currently enforced. Click for more details.",
         },
     },
     {
@@ -324,6 +325,7 @@ export const strings = defineStrings(
             tooManyCalls: "Trop de requêtes. Attendez une minute, puis réessayez.",
             retry: "Réessayer",
             apiCallsMonth: "Appels d'API ce mois-ci",
+            apiCallsInfo: "Les limites d'appels d'API ne sont pas appliquées pour le moment. Cliquez pour plus de détails.",
         },
     },
 );

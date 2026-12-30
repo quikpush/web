@@ -12,6 +12,7 @@ import { strings } from "./strings";
 import { DATE_LOCALES } from "./tokenExpiration";
 import { UsageChart } from "./UsageChart";
 import { bucketsOf } from "./usageBuckets";
+import { Info } from "lucide-react";
 
 /** The last second a Date can hold. */
 const MAX_SECONDS = 8.64e12;
@@ -261,7 +262,17 @@ export function OverviewSection({ session, refreshKey }: { readonly session: Ses
                     </section>
                     <section aria-labelledby="api-calls-month-heading" className="rounded-card border border-line bg-surface p-6">
                         <p className="text-2xl font-semibold">{numbers.format(loaded.usage.currentUsage.callsThisMonth)} / {formatLimit(loaded.usage.limits.callsPerMonth)}</p>
-                        <h2 id="api-calls-month-heading">{text.overview.apiCallsMonth}</h2>
+                        <div className="flex items-center gap-1">
+                            <h2 id="api-calls-month-heading">{text.overview.apiCallsMonth}</h2>
+                            <span className="group relative inline-flex">
+                                <button type="button" aria-label={text.overview.apiCallsInfo} className="text-gray-500 hover:text-gray-700">
+                                    <Info className="h-4 w-4" aria-hidden="true" />
+                                </button>
+                                <span aria-hidden="true" className="pointer-events-none absolute bottom-full left-1/2 mb-2 w-max max-w-xs -translate-x-1/2 rounded bg-gray-900 px-2 py-1 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                                    {text.overview.apiCallsInfo}
+                                </span>
+                            </span>
+                        </div>
                     </section>
                 </>
             )}
