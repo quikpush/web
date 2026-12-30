@@ -39,7 +39,7 @@ function requestedPeriods(fake: Mock<typeof fetch>): readonly (string | null)[]
 
 function renderOverview(language: Language = "en"): void
 {
-    renderPage(<OverviewSection session={{ username: TEST_USERNAME, token: TEST_TOKEN, userId: TEST_USERID, signedInAt: Date.now() }} />, language);
+    renderPage(<OverviewSection session={{ username: TEST_USERNAME, token: TEST_TOKEN, userId: TEST_USERID, signedInAt: Date.now() }} refreshKey={0} />, language);
 }
 
 /** The rows of the table under the chart, with its header. It is in a closed details element, so it is hidden. */

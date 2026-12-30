@@ -81,6 +81,7 @@ function DashboardContent({ session }: { readonly session: Session }): ReactElem
     const ids = DASHBOARD_TABS;
     const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
     const [tab, select] = useDashboardTab();
+    const [messagesSent, setMessagesSent] = useState(0);
 
     function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number): void
     {
@@ -140,11 +141,16 @@ function DashboardContent({ session }: { readonly session: Session }): ReactElem
                 ))}
             </div>
             <div role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" hidden={tab !== "overview"} tabIndex={0}>
-                <OverviewSection session={session} />
+                <OverviewSection session={session} refreshKey={messagesSent}/>
             </div>
 
             <div role="tabpanel" id="panel-send" aria-labelledby="tab-send" hidden={tab !== "send"} tabIndex={1}>
-                <SendMessageSection session={session} />
+                <SendMessageSection
+                    session={session}
+                    onSent={() =>
+                    {
+                        setMessagesSent((count) => count + 1);
+                    }}/>
             </div>
 
             <div role="tabpanel" id="panel-keys" aria-labelledby="tab-keys" hidden={tab !== "keys"} tabIndex={2}>

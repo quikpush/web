@@ -43,7 +43,7 @@ function renderSection(answer: ApiAnswer, language: Language = "en", devices: Ap
     renderPage(
         <>
             <Toaster />
-            <SendMessageSection session={SESSION} />
+            <SendMessageSection session={SESSION} onSent={() => undefined} />
         </>,
         language,
     );

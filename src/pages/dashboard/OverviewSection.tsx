@@ -171,7 +171,7 @@ interface LoadedUsage
 /**
  * @brief Shows the usage of the account against its limits, and a chart of its messages per hour, day or month.
  */
-export function OverviewSection({ session }: { readonly session: Session }): ReactElement
+export function OverviewSection({ session, refreshKey }: { readonly session: Session, readonly refreshKey: number } ): ReactElement
 {
     const text = useStrings(strings).overview;
     const { language } = useLanguage();
@@ -211,7 +211,7 @@ export function OverviewSection({ session }: { readonly session: Session }): Rea
         {
             cancelled = true;
         };
-    }, [session.token, period, attempt]);
+    }, [session.token, period, attempt, refreshKey]);
 
     function startLoading(): void
     {
