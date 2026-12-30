@@ -18,6 +18,7 @@ export interface Category
 /** @brief The sidebar, in the order it is shown. Every entry is in exactly one category. */
 export const SIDEBAR: readonly Category[] = [
     { name: "api", docs: ["apiCallLimits"] },
+    { name: "integrations", docs: ["uptimeKuma"] },
 ];
 
 /**

@@ -2,8 +2,8 @@
 // This code is licensed under the GNU Affero General Public License v3.0, with additional terms in NOTICE.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { type ReactElement, type ReactNode } from "react";
-import { Container, Layout } from "../../components";
+import { type ReactElement } from "react";
+import { Container, Layout, RichText } from "../../components";
 import { useStrings } from "../../i18n";
 import { strings } from "./strings";
 
@@ -17,41 +17,7 @@ const LINKS: Readonly<Record<string, string>> = {
     github: "https://github.com/quikpush",
 };
 
-const LINK_PATTERN = /\[([^\]]+)\]\((\w+)\)/g;
 const LINK_CLASSES = "text-accent underline underline-offset-2 hover:text-white";
-
-/**
- * @brief Turns text with [label](key) markers into text and links. Unknown keys stay plain text.
- */
-function renderRich(text: string): ReactNode[]
-{
-    const nodes: ReactNode[] = [];
-    let last = 0;
-    for (const match of text.matchAll(LINK_PATTERN))
-    {
-        const [whole, label, key] = match;
-        const href = key === undefined ? undefined : LINKS[key];
-        if (label === undefined || href === undefined)
-        {
-            continue;
-        }
-        nodes.push(text.slice(last, match.index));
-        const external = href.startsWith("https://");
-        nodes.push(
-            <a
-                key={match.index}
-                href={href}
-                className={LINK_CLASSES}
-                {...(external ? { rel: "noopener noreferrer" } : {})}
-            >
-                {label}
-            </a>,
-        );
-        last = match.index + whole.length;
-    }
-    nodes.push(text.slice(last));
-    return nodes;
-}
 
 /**
  * @brief The Privacy policy page: summary, table of contents and numbered sections.
@@ -99,11 +65,11 @@ export function PrivacyPolicyPage(): ReactElement
                             </h2>
                             <div className="mt-3 space-y-3 leading-relaxed text-ink-muted">
                                 {item.intro.map((paragraph) => (
-                                    <p key={paragraph} className="max-w-prose">{renderRich(paragraph)}</p>
+                                    <p key={paragraph} className="max-w-prose"><RichText text={paragraph} links={LINKS} /></p>
                                 ))}
                                 {item.items.length > 0 && (
                                     <ul className="max-w-prose list-disc space-y-2 pl-6">
-                                        {item.items.map((entry) => <li key={entry}>{renderRich(entry)}</li>)}
+                                        {item.items.map((entry) => <li key={entry}><RichText text={entry} links={LINKS} /></li>)}
                                     </ul>
                                 )}
                                 {item.table.rows.length > 0 && (
@@ -137,7 +103,7 @@ export function PrivacyPolicyPage(): ReactElement
                                     </div>
                                 )}
                                 {item.after.map((paragraph) => (
-                                    <p key={paragraph} className="max-w-prose">{renderRich(paragraph)}</p>
+                                    <p key={paragraph} className="max-w-prose"><RichText text={paragraph} links={LINKS} /></p>
                                 ))}
                             </div>
                         </section>

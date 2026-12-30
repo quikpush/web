@@ -3,13 +3,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { type ReactElement } from "react";
-import { Container, Layout } from "../../components";
+import { Container, Layout, RichText } from "../../components";
 import { formatString, useStrings } from "../../i18n";
-import { DOC_PATHS, type DocName } from "../../navigation";
+import { DOC_PATHS, EXTERNAL_LINKS, PAGE_PATHS, type DocName } from "../../navigation";
 import { DocsBreadcrumbs } from "./DocsBreadcrumbs";
 import { DocsSidebar } from "./DocsSidebar";
 import { SIDEBAR } from "./sidebar";
 import { strings } from "./strings";
+
+/** Where the [label](key) links of the documentation text lead. */
+const LINKS: Readonly<Record<string, string>> = {
+    monitor: EXTERNAL_LINKS.uptimeKumaMonitor,
+    tokens: `${PAGE_PATHS.dashboard}#keys`,
+};
 
 function DocsOverview(): ReactElement
 {
@@ -39,12 +45,17 @@ function DocsOverview(): ReactElement
 
 function DocArticle({ doc }: { readonly doc: DocName }): ReactElement
 {
-    const { title, paragraphs } = useStrings(strings).docs[doc];
+    const { title, paragraphs, steps } = useStrings(strings).docs[doc];
     return (
         <>
             <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
             <div className="mt-6 space-y-4 leading-relaxed text-ink-muted">
-                {paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+                {paragraphs.map((paragraph) => <p key={paragraph}><RichText text={paragraph} links={LINKS} /></p>)}
+                {steps.length > 0 && (
+                    <ol className="list-decimal space-y-3 pl-6 marker:text-ink-dim">
+                        {steps.map((step) => <li key={step} className="pl-1"><RichText text={step} links={LINKS} /></li>)}
+                    </ol>
+                )}
             </div>
         </>
     );

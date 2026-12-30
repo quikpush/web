@@ -8,7 +8,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { I18nProvider, type Language } from "../../i18n";
-import { DOC_PATHS, PAGE_PATHS, type DocName } from "../../navigation";
+import { DOC_PATHS, EXTERNAL_LINKS, PAGE_PATHS, type DocName } from "../../navigation";
 import { DocsPage } from "./DocsPage";
 import { SIDEBAR, isDocName } from "./sidebar";
 
@@ -34,6 +34,22 @@ describe("DocsPage", () =>
         const sidebar = within(screen.getByRole("navigation", { name: "Documentation" }));
         expect(sidebar.getByRole("link", { name: title })).toHaveAttribute("aria-current", "page");
         expect(sidebar.getByRole("link", { name: "Documentation" })).not.toHaveAttribute("aria-current");
+    });
+
+    it.each([
+        ["en", "Integrations", "add a monitor", "dashboard"],
+        ["fr", "Intégrations", "ajoutez une sonde", "tableau de bord"],
+    ] as const)("shows the steps of the Uptime Kuma entry with their links in %s", (language, category, monitor, dashboard) =>
+    {
+        renderIn(language, "uptimeKuma");
+
+        const article = within(screen.getByRole("article"));
+        expect(article.getByRole("heading", { level: 1, name: "Uptime Kuma" })).toBeInTheDocument();
+        expect(article.getAllByRole("listitem")).toHaveLength(8);
+        expect(article.getByRole("link", { name: monitor })).toHaveAttribute("href", EXTERNAL_LINKS.uptimeKumaMonitor);
+        expect(article.getByRole("link", { name: dashboard })).toHaveAttribute("href", "/dashboard.html#keys");
+        const crumbs = within(screen.getAllByRole("navigation").find((nav) => nav.querySelector("ol") !== null) ?? document.body);
+        expect(crumbs.getByText(category)).toBeInTheDocument();
     });
 
     it("lists the entries on the overview", () =>
