@@ -136,8 +136,8 @@ export const strings = defineStrings(
             },
         },
         overview: {
-            messages_today: "Messages today",
-            messages_month: "Messages this month",
+            messagesToday: "Messages today",
+            messagesMonth: "Messages this month",
             unlimited: "unlimited",
             activity: "Messages over time",
             periodLabel: "Period",
@@ -163,6 +163,7 @@ export const strings = defineStrings(
             failed: "Your usage could not be loaded.",
             tooManyCalls: "Too many requests. Wait a minute, then try again.",
             retry: "Try again",
+            apiCallsMonth: "API calls this month",
         },
     },
     {
@@ -295,8 +296,8 @@ export const strings = defineStrings(
             },
         },
         overview: {
-            messages_today: "Messages aujourd'hui",
-            messages_month: "Messages ce mois-ci",
+            messagesToday: "Messages aujourd'hui",
+            messagesMonth: "Messages ce mois-ci",
             unlimited: "illimité",
             activity: "Messages au fil du temps",
             periodLabel: "Période",
@@ -322,6 +323,7 @@ export const strings = defineStrings(
             failed: "Votre utilisation n'a pas pu être chargée.",
             tooManyCalls: "Trop de requêtes. Attendez une minute, puis réessayez.",
             retry: "Réessayer",
+            apiCallsMonth: "Appels d'API ce mois",
         },
     },
 );
