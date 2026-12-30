@@ -35,10 +35,10 @@ export interface Limits
 }
 
 const toLimits = (r: LimitsResponse): Limits => ({
-  callsPerMinute: r.calls_per_minute,
-  callsPerMonth: r.calls_per_month,
-  messagesPerDay: r.messages_per_day,
-  messagesPerMonth: r.messages_per_month,
+    callsPerMinute: r.calls_per_minute,
+    callsPerMonth: r.calls_per_month,
+    messagesPerDay: r.messages_per_day,
+    messagesPerMonth: r.messages_per_month,
 });
 
 function isLimitsResponse(value: unknown): value is LimitsResponse
@@ -70,9 +70,9 @@ export interface CurrentUsage
 }
 
 const toCurrentUsage = (r: CurrentUsageResponse): CurrentUsage => ({
-  callsThisMonth: r.calls_this_month,
-  messagesThisMonth: r.messages_this_month,
-  messagesToday: r.messages_today,
+    callsThisMonth: r.calls_this_month,
+    messagesThisMonth: r.messages_this_month,
+    messagesToday: r.messages_today,
 });
 
 function isCurrentUsageResponse(value: unknown): value is CurrentUsageResponse
