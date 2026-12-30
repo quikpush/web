@@ -64,16 +64,10 @@ function dataBytes(data: Readonly<Record<string, string>>): number
     return new TextEncoder().encode(Object.entries(data).flat().join("")).length;
 }
 
-/** @brief Props of SendMessageSection. */
-export interface SendMessageSectionProps
-{
-    readonly session: Session;
-}
-
 /**
  * @brief Sends a message to the devices of the account, with every option of the API.
  */
-export function SendMessageSection({ session }: SendMessageSectionProps): ReactElement
+export function SendMessageSection({ session, onSent }: { session: Session, readonly onSent: () => void }): ReactElement
 {
     const text = useStrings(strings);
     const { language } = useLanguage();
@@ -177,6 +171,11 @@ export function SendMessageSection({ session }: SendMessageSectionProps): ReactE
         const result = await send("POST", `/v1/users/${session.userId}/messages`, { token: session.token, body });
         const succeeded = result.kind === "response" && isSuccessStatus(result.status);
         const summary = succeeded ? summaryOf(result.body) : null;
+
+        if (succeeded)
+        {
+            onSent();
+        }
 
         if (summary !== null)
         {

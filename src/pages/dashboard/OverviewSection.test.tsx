@@ -1,0 +1,170 @@
+// Copyright (c) 2026 Michael Filion
+// This code is licensed under the GNU Affero General Public License v3.0, with additional terms in NOTICE.
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi, type Mock } from "vitest";
+import { type TimePeriod } from "../../components";
+import { type Language } from "../../i18n";
+import { TEST_TOKEN, TEST_USERID, TEST_USERNAME, deferred, jsonResponse, mockApi, renderPage, spyOnNavigation } from "../auth/testHelpers";
+import { OverviewSection, getUsage } from "./OverviewSection";
+
+const ROW = { start: Math.floor(Date.now() / 1000), credential: "session", route: "POST /v1/users/{user-id}/messages", calls: 1, messages: 7 };
+
+function usageBody(granularity: TimePeriod, changes: Readonly<Record<string, unknown>> = {}): Readonly<Record<string, unknown>>
+{
+    return {
+        plan: "free",
+        limits: { calls_per_minute: 60, calls_per_month: 100000, messages_per_day: 5000, messages_per_month: 25000 },
+        current: { calls_this_month: 1200, messages_today: 40, messages_this_month: 310 },
+        granularity,
+        usage: [ROW],
+        ...changes,
+    };
+}
+
+/** Answers the calls in order, unlike mockApi which has one answer per path. */
+function answerInOrder(...answers: (Response | Promise<Response>)[]): Mock<typeof fetch>
+{
+    const fake = vi.fn<typeof fetch>(() => Promise.resolve(answers.shift() ?? Promise.reject(new Error("Unexpected request"))));
+    vi.stubGlobal("fetch", fake);
+    return fake;
+}
+
+function requestedPeriods(fake: Mock<typeof fetch>): readonly (string | null)[]
+{
+    return fake.mock.calls.map(([input]) => new URL(typeof input === "string" ? input : "").searchParams.get("granularity"));
+}
+
+function renderOverview(language: Language = "en"): void
+{
+    renderPage(<OverviewSection session={{ username: TEST_USERNAME, token: TEST_TOKEN, userId: TEST_USERID, signedInAt: Date.now() }} refreshKey={0} />, language);
+}
+
+/** The rows of the table under the chart, with its header. It is in a closed details element, so it is hidden. */
+function tableRows(): readonly HTMLElement[]
+{
+    return within(screen.getByRole("table", { hidden: true })).getAllByRole("row", { hidden: true });
+}
+
+describe("getUsage", () =>
+{
+    it.each([
+        ["another granularity", usageBody("hour")],
+        ["no limits", usageBody("day", { limits: null })],
+        ["no current usage", usageBody("day", { current: {} })],
+        ["a row with a time no date can hold", usageBody("day", { usage: [{ ...ROW, start: 8.64e12 + 1 }] })],
+        ["a row with messages that are not a number", usageBody("day", { usage: [{ ...ROW, messages: "7" }] })],
+    ])("is unexpected on a 200 with %s", async (_name, body) =>
+    {
+        mockApi({ "GET /v1/users/me/usage": jsonResponse(200, body) });
+
+        expect(await getUsage(TEST_TOKEN, "day")).toEqual({ kind: "unexpected" });
+    });
+});
+
+describe("OverviewSection", () =>
+{
+    it("shows the usage, the limits and the days", async () =>
+    {
+        const api = answerInOrder(jsonResponse(200, usageBody("day")));
+        renderOverview();
+
+        expect(await screen.findByText("40 / 5,000")).toBeInTheDocument();
+        expect(screen.getByText("310 / 25,000")).toBeInTheDocument();
+        expect(screen.getByRole("img", { name: /Total: 7\./ })).toBeInTheDocument();
+        expect(tableRows()).toHaveLength(35);
+        expect(requestedPeriods(api)).toEqual(["day"]);
+    });
+
+    it("accepts a plan without a daily limit", async () =>
+    {
+        const limits = { calls_per_minute: 60, calls_per_month: 100000, messages_per_day: null, messages_per_month: 25000 };
+        answerInOrder(jsonResponse(200, usageBody("day", { limits })));
+        renderOverview();
+
+        expect(await screen.findByText("40 / unlimited")).toBeInTheDocument();
+    });
+
+    it("calls the API for each new period, and not for the current one", async () =>
+    {
+        const api = answerInOrder(jsonResponse(200, usageBody("day")), jsonResponse(200, usageBody("month")));
+        renderOverview();
+        await screen.findByRole("img");
+
+        await userEvent.click(screen.getByRole("button", { name: "Per day" }));
+        await userEvent.click(screen.getByRole("button", { name: "Per month" }));
+
+        await waitFor(() =>
+        {
+            expect(tableRows()).toHaveLength(14);
+        });
+        expect(screen.getByRole("button", { name: "Per month" })).toHaveAttribute("aria-pressed", "true");
+        expect(requestedPeriods(api)).toEqual(["day", "month"]);
+    });
+
+    it("ignores a late answer for a period that is no longer selected", async () =>
+    {
+        const late = deferred<Response>();
+        answerInOrder(jsonResponse(200, usageBody("day")), late.promise, jsonResponse(200, usageBody("month")));
+        renderOverview();
+        await screen.findByRole("img");
+
+        await userEvent.click(screen.getByRole("button", { name: "Per hour" }));
+        await userEvent.click(screen.getByRole("button", { name: "Per month" }));
+        await waitFor(() =>
+        {
+            expect(tableRows()).toHaveLength(14);
+        });
+        late.resolve(jsonResponse(200, usageBody("hour")));
+        await new Promise((resolve) => setTimeout(resolve, 20));
+
+        expect(tableRows()).toHaveLength(14);
+    });
+
+    it("stays on the page when a call is refused, and tries again", async () =>
+    {
+        const assign = spyOnNavigation();
+        const api = answerInOrder(
+            jsonResponse(200, usageBody("day")),
+            jsonResponse(429, { error: "too many calls" }),
+            jsonResponse(200, usageBody("hour")),
+        );
+        renderOverview();
+        await screen.findByRole("img");
+
+        await userEvent.click(screen.getByRole("button", { name: "Per hour" }));
+        expect(await screen.findByRole("alert")).toHaveTextContent("Too many requests.");
+        expect(screen.getByText("40 / 5,000")).toBeInTheDocument();
+        await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+        await waitFor(() =>
+        {
+            expect(tableRows()).toHaveLength(74);
+        });
+        expect(screen.queryByRole("alert")).toBeNull();
+        expect(requestedPeriods(api)).toEqual(["day", "hour", "hour"]);
+        expect(assign).not.toHaveBeenCalled();
+    });
+
+    it("opens the login page when the session is refused", async () =>
+    {
+        const assign = spyOnNavigation();
+        answerInOrder(jsonResponse(401, { error: "invalid session" }));
+        renderOverview();
+
+        await waitFor(() =>
+        {
+            expect(assign).toHaveBeenCalledWith("/login.html");
+        });
+    });
+
+    it("says in French that there are no messages", async () =>
+    {
+        answerInOrder(jsonResponse(200, usageBody("day", { usage: [] })));
+        renderOverview("fr");
+
+        expect(await screen.findByText("Aucun message pendant cette période.")).toBeInTheDocument();
+    });
+});

@@ -1,0 +1,310 @@
+// Copyright (c) 2026 Michael Filion
+// This code is licensed under the GNU Affero General Public License v3.0, with additional terms in NOTICE.
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import { useEffect, useState, type ReactElement } from "react";
+import { expireSession, type Session } from "../../session";
+import { isSuccessStatus, send } from "../../api/send";
+import { failureOf, type ApiFailure, type Unauthorized } from "../../api/authApi";
+import { Alert, Button, LoadingIndicator, TimePeriodSwitcher, classNames, type TimePeriod } from "../../components";
+import { useLanguage, useStrings } from "../../i18n";
+import { strings } from "./strings";
+import { DATE_LOCALES } from "./tokenExpiration";
+import { UsageChart } from "./UsageChart";
+import { bucketsOf } from "./usageBuckets";
+
+/** The last second a Date can hold. */
+const MAX_SECONDS = 8.64e12;
+
+export interface LimitsResponse
+{
+    readonly calls_per_minute: number;
+    readonly calls_per_month: number;
+    /** @brief `null` when the plan has no daily cap. */
+    readonly messages_per_day: number | null;
+    readonly messages_per_month: number;
+}
+
+export interface Limits
+{
+    readonly callsPerMinute: number;
+    readonly callsPerMonth: number;
+    /** @brief `null` when the plan has no daily cap. */
+    readonly messagesPerDay: number | null;
+    readonly messagesPerMonth: number;
+}
+
+const toLimits = (r: LimitsResponse): Limits => ({
+    callsPerMinute: r.calls_per_minute,
+    callsPerMonth: r.calls_per_month,
+    messagesPerDay: r.messages_per_day,
+    messagesPerMonth: r.messages_per_month,
+});
+
+function isLimitsResponse(value: unknown): value is LimitsResponse
+{
+    if (typeof value !== "object" || value === null)
+    {
+        return false;
+    }
+
+    const limits = value as Record<string, unknown>;
+    return typeof limits.calls_per_minute === "number"
+        && typeof limits.calls_per_month === "number"
+        && (typeof limits.messages_per_day === "number" || limits.messages_per_day === null)
+        && typeof limits.messages_per_month === "number";
+}
+
+export interface CurrentUsageResponse
+{
+    readonly calls_this_month: number;
+    readonly messages_this_month: number;
+    readonly messages_today: number;
+}
+
+export interface CurrentUsage
+{
+    readonly callsThisMonth: number;
+    readonly messagesThisMonth: number;
+    readonly messagesToday: number;
+}
+
+const toCurrentUsage = (r: CurrentUsageResponse): CurrentUsage => ({
+    callsThisMonth: r.calls_this_month,
+    messagesThisMonth: r.messages_this_month,
+    messagesToday: r.messages_today,
+});
+
+function isCurrentUsageResponse(value: unknown): value is CurrentUsageResponse
+{
+    if (typeof value !== "object" || value === null)
+    {
+        return false;
+    }
+
+    const usageRecord = value as Record<string, unknown>;
+    return typeof usageRecord.calls_this_month === "number"
+        && typeof usageRecord.messages_this_month === "number"
+        && typeof usageRecord.messages_today === "number";
+}
+
+export interface RouteUsage
+{
+    readonly calls: number;
+    readonly credential: string;
+    readonly messages: number;
+    readonly route: string;
+    /** @brief In seconds since 1970-01-01 UTC. */
+    readonly start: number;
+}
+
+function isRouteUsage(value: unknown): value is RouteUsage
+{
+    if (typeof value !== "object" || value === null)
+    {
+        return false;
+    }
+
+    const usageRecord = value as Record<string, unknown>;
+    return typeof usageRecord.calls === "number"
+        && typeof usageRecord.credential === "string"
+        && typeof usageRecord.messages === "number"
+        && typeof usageRecord.route === "string"
+        && typeof usageRecord.start === "number" && Number.isSafeInteger(usageRecord.start)
+        && Math.abs(usageRecord.start) <= MAX_SECONDS;
+}
+
+export interface Usage
+{
+    readonly currentUsage: CurrentUsage;
+    readonly limits: Limits;
+    readonly granularity: TimePeriod;
+    readonly plan: string;
+    readonly usage: readonly RouteUsage[];
+}
+
+function usageOf(body: unknown, period: TimePeriod): Usage | null
+{
+    if (typeof body !== "object" || body === null || !("usage" in body) || !Array.isArray(body.usage) ||
+        !("granularity" in body) || body.granularity !== period || !("plan" in body) || typeof body.plan !== "string" ||
+        !("current" in body) || typeof body.current !== "object" || body.current === null ||
+        !("limits" in body) || typeof body.limits !== "object" || body.limits === null)
+    {
+        return null;
+    }
+
+    const routeUsages: readonly unknown[] = body.usage;
+    if (!routeUsages.every(isRouteUsage))
+    {
+        return null;
+    }
+
+    const currentUsage: unknown = body.current;
+    if(!isCurrentUsageResponse(currentUsage))
+    {
+        return null;
+    }
+
+    const limits: unknown = body.limits;
+    if(!isLimitsResponse(limits))
+    {
+        return null;
+    }
+
+    return {currentUsage: toCurrentUsage(currentUsage), limits: toLimits(limits), granularity: period, plan: body.plan, usage: routeUsages };
+}
+
+/** @brief Result of getUsage. `unauthorized` means the session is no longer valid. */
+export type GetUsageResult = { readonly kind: "success"; readonly usage: Usage } | Unauthorized | ApiFailure;
+
+/**
+ * @brief Fetches the plan, the limits and the usage history of the account.
+ * @param token The session token.
+ * @param period The size of the buckets of the history.
+ */
+export async function getUsage(token: string, period: TimePeriod): Promise<GetUsageResult>
+{
+    const raw = await send("GET", `/v1/users/me/usage?granularity=${period}`, { token });
+    if (raw.kind === "unavailable")
+    {
+        return raw;
+    }
+    if (isSuccessStatus(raw.status))
+    {
+        const usage = usageOf(raw.body, period);
+        return usage === null ? { kind: "unexpected" } : { kind: "success", usage };
+    }
+    if (raw.status === 401 || raw.status === 403)
+    {
+        return { kind: "unauthorized" };
+    }
+    return failureOf(raw);
+}
+
+/** A usage answer and when it came, in milliseconds. */
+interface LoadedUsage
+{
+    readonly usage: Usage;
+    readonly receivedAt: number;
+}
+
+/**
+ * @brief Shows the usage of the account against its limits, and a chart of its messages per hour, day or month.
+ */
+export function OverviewSection({ session, refreshKey }: { readonly session: Session, readonly refreshKey: number } ): ReactElement
+{
+    const text = useStrings(strings).overview;
+    const { language } = useLanguage();
+    const [period, setPeriod] = useState<TimePeriod>("day");
+    const [attempt, setAttempt] = useState(0);
+    const [loading, setLoading] = useState(true);
+    const [failure, setFailure] = useState<ApiFailure | null>(null);
+    const [loaded, setLoaded] = useState<LoadedUsage | null>(null);
+
+    useEffect(() =>
+    {
+        let cancelled = false;
+        void getUsage(session.token, period).then((result) =>
+        {
+            if (cancelled)
+            {
+                return;
+            }
+            switch (result.kind)
+            {
+                case "success":
+                    setLoaded({ usage: result.usage, receivedAt: Date.now() });
+                    setFailure(null);
+                    setLoading(false);
+                    break;
+                case "unauthorized":
+                    expireSession();
+                    break;
+                case "unavailable":
+                case "rejected":
+                case "unexpected":
+                    setFailure(result);
+                    setLoading(false);
+                    break;
+            }
+        });
+        return () =>
+        {
+            cancelled = true;
+        };
+    }, [session.token, period, attempt, refreshKey]);
+
+    function startLoading(): void
+    {
+        setLoading(true);
+        setFailure(null);
+    }
+
+    const numbers = new Intl.NumberFormat(DATE_LOCALES[language]);
+
+    function formatLimit(limit: number | null): string
+    {
+        return limit === null ? text.unlimited : numbers.format(limit);
+    }
+
+    return (
+        <div className="grid grid-cols-2 gap-6">
+            {loaded !== null && (
+                <>
+                    <section aria-labelledby="messages-today-heading" className="rounded-card border border-line bg-surface p-6">
+                        <p className="text-2xl font-semibold">{numbers.format(loaded.usage.currentUsage.messagesToday)} / {formatLimit(loaded.usage.limits.messagesPerDay)}</p>
+                        <h2 id="messages-today-heading">{text.messages_today}</h2>
+                    </section>
+                    <section aria-labelledby="messages-month-heading" className="rounded-card border border-line bg-surface p-6">
+                        <p className="text-2xl font-semibold">{numbers.format(loaded.usage.currentUsage.messagesThisMonth)} / {formatLimit(loaded.usage.limits.messagesPerMonth)}</p>
+                        <h2 id="messages-month-heading">{text.messages_month}</h2>
+                    </section>
+                </>
+            )}
+            <section aria-labelledby="activity-heading" aria-busy={loading} className="col-span-2 rounded-card border border-line bg-surface p-6">
+                <div className="mb-16 flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <h2 id="activity-heading" className="text-lg font-semibold">{text.activity}</h2>
+                        <p className="text-sm text-ink-dim">{text.ranges[period]}</p>
+                    </div>
+                    <TimePeriodSwitcher
+                        label={text.periodLabel}
+                        names={text.periods}
+                        value={period}
+                        onChange={(next) =>
+                        {
+                            startLoading();
+                            setPeriod(next);
+                        }}
+                    />
+                </div>
+                {failure !== null && (
+                    <Alert variant="error">
+                        <p>{failure.kind === "rejected" && failure.status === 429 ? text.tooManyCalls : text.failed}</p>
+                        <Button
+                            variant="secondary"
+                            size="sm"
+                            className="mt-3"
+                            onClick={() =>
+                            {
+                                startLoading();
+                                setAttempt(attempt + 1);
+                            }}
+                        >
+                            {text.retry}
+                        </Button>
+                    </Alert>
+                )}
+                {failure === null && loaded === null && <LoadingIndicator className="h-48 justify-center" />}
+                {failure === null && loaded !== null && (
+                    <div className={classNames("transition-opacity", loading && "opacity-50")}>
+                        <UsageChart
+                            buckets={bucketsOf(loaded.usage.usage, loaded.usage.granularity, loaded.receivedAt)}
+                            period={loaded.usage.granularity}
+                        />
+                    </div>
+                )}
+            </section>
+        </div>
+    );
+}

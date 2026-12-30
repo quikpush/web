@@ -26,6 +26,13 @@ const VALID_SESSION: ApiRoutes = {
     "POST /v1/auth/validate": jsonResponse(200),
     "GET /v1/devices": jsonResponse(200, { devices: [] }),
     "GET /v1/auth/tokens": jsonResponse(200, { tokens: [] }),
+    "GET /v1/users/me/usage": jsonResponse(200, {
+        plan: "free",
+        limits: { calls_per_minute: 60, calls_per_month: 100000, messages_per_day: 5000, messages_per_month: 25000 },
+        current: { calls_this_month: 0, messages_today: 0, messages_this_month: 0 },
+        granularity: "day",
+        usage: [],
+    }),
 };
 
 beforeEach(() =>
@@ -131,6 +138,70 @@ describe("DashboardPage session", () =>
 
         expect(await screen.findByRole("heading", { level: 1, name: "Tableau de bord" })).toBeInTheDocument();
         expect(screen.getByText("Connecté en tant que")).toBeInTheDocument();
+    });
+});
+
+describe("DashboardPage overview refresh", () =>
+{
+    const SEND_ROUTE = `POST /v1/users/${TEST_USERID}/messages`;
+    const USAGE_ROUTE = "GET /v1/users/me/usage";
+    const USAGE_AFTER_SEND = jsonResponse(200, {
+        plan: "free",
+        limits: { calls_per_minute: 60, calls_per_month: 100000, messages_per_day: 5000, messages_per_month: 25000 },
+        current: { calls_this_month: 1, messages_today: 1, messages_this_month: 1 },
+        granularity: "day",
+        usage: [],
+    });
+
+    /** Loads the overview, then sends a message while the API has a newer usage to give. */
+    async function sendMessage(answer: Response): Promise<ReturnType<typeof mockApi>>
+    {
+        signInAndRender({});
+        await screen.findByText("0 / 5,000");
+        return sendFromTab(answer);
+    }
+
+    async function sendFromTab(answer: Response): Promise<ReturnType<typeof mockApi>>
+    {
+        const api = mockApi({ ...VALID_SESSION, [USAGE_ROUTE]: USAGE_AFTER_SEND, [SEND_ROUTE]: answer });
+
+        await userEvent.click(screen.getByRole("tab", { name: "Send" }));
+        await userEvent.type(screen.getByLabelText("Write your message:"), "Hello");
+        await userEvent.click(screen.getByRole("button", { name: "Send" }));
+        return api;
+    }
+
+    it("loads the usage again after a message is sent", async () =>
+    {
+        const api = await sendMessage(jsonResponse(200, { sent: 1, failed: 0, removed: 0, skipped: 0 }));
+
+        expect(await screen.findByText("1 / 5,000")).toBeInTheDocument();
+        expect(callsTo(api, SEND_ROUTE)).toBe(1);
+        expect(callsTo(api, USAGE_ROUTE)).toBe(1);
+    });
+
+    it("removes an earlier error when the usage loads after a message is sent", async () =>
+    {
+        signInAndRender({ [USAGE_ROUTE]: jsonResponse(429, { error: "too many calls" }) });
+        expect(await screen.findByText("Too many requests.", { exact: false })).toBeInTheDocument();
+
+        await sendFromTab(jsonResponse(200, { sent: 1, failed: 0, removed: 0, skipped: 0 }));
+
+        expect(await screen.findByText("1 / 5,000")).toBeInTheDocument();
+        expect(screen.queryByText("Too many requests.", { exact: false })).toBeNull();
+    });
+
+    it("does not load the usage again when the message is refused", async () =>
+    {
+        const api = await sendMessage(jsonResponse(400, { error: "bad request" }));
+
+        await waitFor(() =>
+        {
+            expect(screen.getByRole("button", { name: "Send" })).toBeEnabled();
+        });
+        expect(callsTo(api, SEND_ROUTE)).toBe(1);
+        expect(callsTo(api, USAGE_ROUTE)).toBe(0);
+        expect(screen.getByText("0 / 5,000")).toBeInTheDocument();
     });
 });
 

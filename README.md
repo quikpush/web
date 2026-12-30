@@ -18,7 +18,7 @@ QuikPush API; it has no backend of its own.
 | `api.html` | API reference, read from the OpenAPI file of the server |
 | `login.html` | Sign in |
 | `register.html` | Create an account |
-| `dashboard.html` | The signed-in account: send a message, access tokens, devices, log out and account deletion |
+| `dashboard.html` | The signed-in account: usage, send a message, access tokens, devices, log out and account deletion |
 | `error.html` | Shown when the API is down, and for server errors from Apache |
 | `404.html` | Page not found |
 | `privacy-policy.html` | The privacy policy |
@@ -114,6 +114,7 @@ It uses these endpoints:
 | `DELETE /v1/auth/tokens/{token-id}` | Delete an access token |
 | `GET /v1/devices` | List the registered devices, also to exclude one from a message |
 | `POST /v1/users/{user-id}/messages` | Send a message to the devices of the account |
+| `GET /v1/users/me/usage` | Show the limits and the messages per hour, day or month |
 | `DELETE /v1/users/me` | Delete the account |
 | `GET /openapi.yaml`, `GET /openapi.fr.yaml` | Show the API reference in English or French |
 
