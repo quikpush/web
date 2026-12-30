@@ -8,10 +8,12 @@ import { isSuccessStatus, send } from "../../api/send";
 import { failureOf, type ApiFailure, type Unauthorized } from "../../api/authApi";
 import { Alert, Button, LoadingIndicator, TimePeriodSwitcher, classNames, type TimePeriod } from "../../components";
 import { useLanguage, useStrings } from "../../i18n";
+import { DOC_PATHS } from "../../navigation";
 import { strings } from "./strings";
 import { DATE_LOCALES } from "./tokenExpiration";
 import { UsageChart } from "./UsageChart";
 import { bucketsOf } from "./usageBuckets";
+import { Info } from "lucide-react";
 
 /** The last second a Date can hold. */
 const MAX_SECONDS = 8.64e12;
@@ -193,7 +195,7 @@ interface LoadedUsage
  */
 export function OverviewSection({ session, refreshKey }: { readonly session: Session, readonly refreshKey: number } ): ReactElement
 {
-    const text = useStrings(strings).overview;
+    const text = useStrings(strings);
     const { language } = useLanguage();
     const [period, setPeriod] = useState<TimePeriod>("day");
     const [attempt, setAttempt] = useState(0);
@@ -244,32 +246,46 @@ export function OverviewSection({ session, refreshKey }: { readonly session: Ses
 
     function formatLimit(limit: number | null): string
     {
-        return limit === null ? text.unlimited : numbers.format(limit);
+        return limit === null ? text.overview.unlimited : numbers.format(limit);
     }
 
     return (
-        <div className="grid grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
             {loaded !== null && (
                 <>
                     <section aria-labelledby="messages-today-heading" className="rounded-card border border-line bg-surface p-6">
                         <p className="text-2xl font-semibold">{numbers.format(loaded.usage.currentUsage.messagesToday)} / {formatLimit(loaded.usage.limits.messagesPerDay)}</p>
-                        <h2 id="messages-today-heading">{text.messages_today}</h2>
+                        <h2 id="messages-today-heading">{text.overview.messagesToday}</h2>
                     </section>
                     <section aria-labelledby="messages-month-heading" className="rounded-card border border-line bg-surface p-6">
                         <p className="text-2xl font-semibold">{numbers.format(loaded.usage.currentUsage.messagesThisMonth)} / {formatLimit(loaded.usage.limits.messagesPerMonth)}</p>
-                        <h2 id="messages-month-heading">{text.messages_month}</h2>
+                        <h2 id="messages-month-heading">{text.overview.messagesMonth}</h2>
+                    </section>
+                    <section aria-labelledby="api-calls-month-heading" className="rounded-card border border-line bg-surface p-6">
+                        <p className="text-2xl font-semibold">{numbers.format(loaded.usage.currentUsage.callsThisMonth)} / {formatLimit(loaded.usage.limits.callsPerMonth)}</p>
+                        <div className="flex items-center gap-1">
+                            <h2 id="api-calls-month-heading">{text.overview.apiCallsMonth}</h2>
+                            <span className="group relative inline-flex">
+                                <a href={DOC_PATHS.apiCallLimits} aria-label={text.overview.apiCallsInfo} className="text-gray-500 hover:text-gray-700">
+                                    <Info className="h-4 w-4" aria-hidden="true" />
+                                </a>
+                                <span aria-hidden="true" className="pointer-events-none absolute bottom-full left-1/2 mb-2 w-max max-w-xs -translate-x-1/2 rounded bg-gray-900 px-2 py-1 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                                    {text.overview.apiCallsInfo}
+                                </span>
+                            </span>
+                        </div>
                     </section>
                 </>
             )}
-            <section aria-labelledby="activity-heading" aria-busy={loading} className="col-span-2 rounded-card border border-line bg-surface p-6">
+            <section aria-labelledby="activity-heading" aria-busy={loading} className="rounded-card border border-line bg-surface p-6 md:col-span-3">
                 <div className="mb-16 flex flex-wrap items-center justify-between gap-4">
                     <div>
-                        <h2 id="activity-heading" className="text-lg font-semibold">{text.activity}</h2>
-                        <p className="text-sm text-ink-dim">{text.ranges[period]}</p>
+                        <h2 id="activity-heading" className="text-lg font-semibold">{text.overview.activity}</h2>
+                        <p className="text-sm text-ink-dim">{text.overview.ranges[period]}</p>
                     </div>
                     <TimePeriodSwitcher
-                        label={text.periodLabel}
-                        names={text.periods}
+                        label={text.overview.periodLabel}
+                        names={text.overview.periods}
                         value={period}
                         onChange={(next) =>
                         {
@@ -280,7 +296,7 @@ export function OverviewSection({ session, refreshKey }: { readonly session: Ses
                 </div>
                 {failure !== null && (
                     <Alert variant="error">
-                        <p>{failure.kind === "rejected" && failure.status === 429 ? text.tooManyCalls : text.failed}</p>
+                        <p>{failure.kind === "rejected" && failure.status === 429 ? text.overview.tooManyCalls : text.overview.failed}</p>
                         <Button
                             variant="secondary"
                             size="sm"
@@ -291,7 +307,7 @@ export function OverviewSection({ session, refreshKey }: { readonly session: Ses
                                 setAttempt(attempt + 1);
                             }}
                         >
-                            {text.retry}
+                            {text.overview.retry}
                         </Button>
                     </Alert>
                 )}

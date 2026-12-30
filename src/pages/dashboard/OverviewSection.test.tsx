@@ -78,6 +78,14 @@ describe("OverviewSection", () =>
         expect(requestedPeriods(api)).toEqual(["day"]);
     });
 
+    it("links the API calls card to its documentation", async () =>
+    {
+        answerInOrder(jsonResponse(200, usageBody("day")));
+        renderOverview();
+
+        expect(await screen.findByRole("link", { name: /API call limits/ })).toHaveAttribute("href", "/docs/api-call-limits.html");
+    });
+
     it("accepts a plan without a daily limit", async () =>
     {
         const limits = { calls_per_minute: 60, calls_per_month: 100000, messages_per_day: null, messages_per_month: 25000 };

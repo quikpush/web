@@ -16,6 +16,8 @@ QuikPush API; it has no backend of its own.
 |------|---------|
 | `index.html` | Landing page |
 | `api.html` | API reference, read from the OpenAPI file of the server |
+| `docs/index.html` | Documentation: the list of entries |
+| `docs/api-call-limits.html` | Documentation entry: which API call limits are enforced |
 | `login.html` | Sign in |
 | `register.html` | Create an account |
 | `dashboard.html` | The signed-in account: usage, send a message, access tokens, devices, log out and account deletion |
@@ -133,6 +135,15 @@ server must give them the same meaning:
 | `0x4` | Send messages |
 
 A token expires at the start of the chosen day, in the time zone of the browser, or never.
+
+## Documentation
+
+Every entry of the documentation is its own page, with a sidebar and breadcrumbs. To add one:
+
+1. Copy an HTML file in `docs/`, and set its title, its description and the `data-doc` name.
+2. Add the file to `PAGES` in `vite.config.ts`, and the name and path to `DOC_PATHS` in `src/navigation.ts`.
+3. Put the name in a category in `src/pages/docs/sidebar.ts`.
+4. Write the text in English and French in `src/pages/docs/strings.ts`.
 
 ## Privacy policy
 
