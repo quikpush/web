@@ -83,7 +83,7 @@ describe("OverviewSection", () =>
         answerInOrder(jsonResponse(200, usageBody("day")));
         renderOverview();
 
-        expect(await screen.findByRole("link", { name: /API call limits/ })).toHaveAttribute("href", "/docs.html#api-call-limits");
+        expect(await screen.findByRole("link", { name: /API call limits/ })).toHaveAttribute("href", "/docs/api-call-limits.html");
     });
 
     it("accepts a plan without a daily limit", async () =>

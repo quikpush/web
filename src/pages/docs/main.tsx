@@ -4,5 +4,8 @@
 
 import { mountPage } from "../../bootstrap";
 import { DocsPage } from "./DocsPage";
+import { isDocName } from "./sidebar";
 
-mountPage(<DocsPage />);
+const name = document.getElementById("root")?.dataset.doc;
+
+mountPage(<DocsPage doc={isDocName(name) ? name : null} />);

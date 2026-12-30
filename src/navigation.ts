@@ -9,7 +9,7 @@ export const PAGE_PATHS = {
     register: "/register.html",
     dashboard: "/dashboard.html",
     api: "/api.html",
-    docs: "/docs.html",
+    docs: "/docs/index.html",
     error: "/error.html",
     privacyPolicy: "/privacy-policy.html",
 } as const;
@@ -30,10 +30,13 @@ export const SECTION_LINKS = {
     openSource: "/#open-source",
 } as const;
 
-/** @brief Entries of the documentation page, as root-absolute links. */
-export const DOC_LINKS = {
-    apiCallLimits: `${PAGE_PATHS.docs}#api-call-limits`,
+/** @brief Root-absolute paths of the documentation entries. Each one is an HTML file whose #root has the name in data-doc. */
+export const DOC_PATHS = {
+    apiCallLimits: "/docs/api-call-limits.html",
 } as const;
+
+/** @brief The name of a documentation entry in DOC_PATHS. */
+export type DocName = keyof typeof DOC_PATHS;
 
 /** @brief External links. */
 export const EXTERNAL_LINKS = {

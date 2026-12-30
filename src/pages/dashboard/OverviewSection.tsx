@@ -8,7 +8,7 @@ import { isSuccessStatus, send } from "../../api/send";
 import { failureOf, type ApiFailure, type Unauthorized } from "../../api/authApi";
 import { Alert, Button, LoadingIndicator, TimePeriodSwitcher, classNames, type TimePeriod } from "../../components";
 import { useLanguage, useStrings } from "../../i18n";
-import { DOC_LINKS } from "../../navigation";
+import { DOC_PATHS } from "../../navigation";
 import { strings } from "./strings";
 import { DATE_LOCALES } from "./tokenExpiration";
 import { UsageChart } from "./UsageChart";
@@ -266,7 +266,7 @@ export function OverviewSection({ session, refreshKey }: { readonly session: Ses
                         <div className="flex items-center gap-1">
                             <h2 id="api-calls-month-heading">{text.overview.apiCallsMonth}</h2>
                             <span className="group relative inline-flex">
-                                <a href={DOC_LINKS.apiCallLimits} aria-label={text.overview.apiCallsInfo} className="text-gray-500 hover:text-gray-700">
+                                <a href={DOC_PATHS.apiCallLimits} aria-label={text.overview.apiCallsInfo} className="text-gray-500 hover:text-gray-700">
                                     <Info className="h-4 w-4" aria-hidden="true" />
                                 </a>
                                 <span aria-hidden="true" className="pointer-events-none absolute bottom-full left-1/2 mb-2 w-max max-w-xs -translate-x-1/2 rounded bg-gray-900 px-2 py-1 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
