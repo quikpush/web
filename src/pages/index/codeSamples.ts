@@ -25,7 +25,7 @@ function join(lines: readonly string[]): string
     return lines.join("\n");
 }
 
-/** @brief The samples, in tab order. Each posts the same message to the push server. */
+/** @brief The samples, in tab order. Each posts the same message to the push server. A session token works in place of the API key. */
 export const CODE_SAMPLES: readonly CodeSample[] = [
     {
         id: "curl",

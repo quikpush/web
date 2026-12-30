@@ -120,6 +120,10 @@ It uses these endpoints:
 | `DELETE /v1/users/me` | Delete the account |
 | `GET /openapi.yaml`, `GET /openapi.fr.yaml` | Show the API reference in English or French |
 
+The endpoints that need a bearer token accept a session token or an API key (an access token
+from the dashboard), except `POST /v1/auth/logout` and `POST /v1/auth/validate`, which accept
+only a session token. An API key also needs the permission for the endpoint.
+
 ## Access tokens
 
 The dashboard creates, lists and deletes access tokens. The API returns a new token only

@@ -27,14 +27,14 @@ export const strings = defineStrings(
         },
         code: {
             heading: "Send a push in one request",
-            intro: "Your backend calls the push server with your API key. Pick your language.",
+            intro: "Your backend calls the push server with an API key or a session token. Pick your language.",
             tabsLabel: "Code sample language",
             copy: "Copy",
             copied: "Copied",
             copyFailed: "Copy failed",
             copyLabel: "Copy the code sample",
             apiReference: "See the full API reference",
-            placeholders: "Replace <api-key> with your own API key. The key needs the \"Send Messages\" permission.",
+            placeholders: "Replace <api-key> with your own API key or session token. An API key needs the \"Send Messages\" permission.",
             dataNote: "Every value in data is a string, and all keys and values together may hold up to 4096 bytes. The Android app reads title, message, priority and channel.",
             responseLabel: "On success the server answers",
             responseStatus: "202",
@@ -44,7 +44,7 @@ export const strings = defineStrings(
             steps: [
                 {
                     title: "Your backend",
-                    body: "Your code sends one HTTP request with your API key to the push server.",
+                    body: "Your code sends one HTTP request with your API key or session token to the push server.",
                 },
                 {
                     title: "QuikPush",
@@ -133,14 +133,14 @@ export const strings = defineStrings(
         },
         code: {
             heading: "Envoyez une notification en une requête",
-            intro: "Votre serveur appelle le serveur de notifications avec votre clé d'API. Choisissez votre langage.",
+            intro: "Votre serveur appelle le serveur de notifications avec une clé d'API ou un jeton de session. Choisissez votre langage.",
             tabsLabel: "Langage de l'exemple de code",
             copy: "Copier",
             copied: "Copié",
             copyFailed: "Échec de la copie",
             copyLabel: "Copier l'exemple de code",
             apiReference: "Consulter la référence complète de l'API",
-            placeholders: "Remplacez <api-key> par votre propre clé d'API. La clé doit avoir le droit d'accès «\u00a0Envoyer des messages\u00a0».",
+            placeholders: "Remplacez <api-key> par votre propre clé d'API ou jeton de session. Une clé d'API doit avoir le droit d'accès «\u00a0Envoyer des messages\u00a0».",
             dataNote: "Chaque valeur de data est une chaîne de caractères, et l'ensemble des clés et des valeurs peut contenir jusqu'à 4096 octets. L'application Android lit title, message, priority et channel.",
             responseLabel: "En cas de succès, le serveur répond",
             responseStatus: "202",
@@ -150,7 +150,7 @@ export const strings = defineStrings(
             steps: [
                 {
                     title: "Votre serveur",
-                    body: "Votre code envoie une requête HTTP avec votre clé d'API au serveur de notifications.",
+                    body: "Votre code envoie une requête HTTP avec votre clé d'API ou votre jeton de session au serveur de notifications.",
                 },
                 {
                     title: "QuikPush",

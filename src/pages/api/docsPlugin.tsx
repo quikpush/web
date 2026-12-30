@@ -2,7 +2,7 @@
 // This code is licensed under the GNU Affero General Public License v3.0, with additional terms in NOTICE.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { type ComponentType, type ReactElement } from "react";
+import { createContext, useContext, type ComponentType, type ReactElement } from "react";
 import { useStrings } from "../../i18n";
 import { highlight } from "../index/highlight";
 import { DocsLayout } from "./DocsLayout";
@@ -32,13 +32,42 @@ const LABELLED_COMPONENTS = [
     "response",
 ] as const;
 
+/** @brief The part of an Immutable.js collection used here. */
+interface ImmutableNode
+{
+    readonly toJS: () => unknown;
+}
+
+/** @brief Whether the operation around the badge also accepts an API key. */
+const ApiKeyAccepted = createContext(false);
+
+function acceptsApiKey(operationProps: unknown): boolean
+{
+    const operation = (operationProps as ImmutableNode).toJS() as { readonly security?: unknown };
+    return Array.isArray(operation.security)
+        && operation.security.some((scheme: unknown) => typeof scheme === "object" && scheme !== null && "apiKey" in scheme);
+}
+
 /**
- * @brief Marks an operation that needs a session token. It replaces the button that opens the login dialog.
+ * @brief Tells the badge what the operation accepts, because Swagger UI does not give it the operation.
+ */
+function withApiKeyAccepted(original: unknown): ComponentType<SwaggerProps>
+{
+    const Original = original as ComponentType<SwaggerProps>;
+    return function OperationSummaryWithAccess(props: SwaggerProps): ReactElement
+    {
+        return <ApiKeyAccepted value={acceptsApiKey(props.operationProps)}><Original {...props} /></ApiKeyAccepted>;
+    };
+}
+
+/**
+ * @brief Says whether an operation needs a session token, or accepts an API key too. It replaces the button that opens the login dialog.
  */
 function TokenBadge(): ReactElement
 {
     const text = useStrings(strings);
-    return <span className="docs-token-badge">{text.needsToken}</span>;
+    const apiKeyAccepted = useContext(ApiKeyAccepted);
+    return <span className="docs-token-badge">{apiKeyAccepted ? text.sessionTokenOrApiKey : text.sessionToken}</span>;
 }
 
 /**
@@ -63,6 +92,7 @@ export function docsPlugin(): object
     const wrapComponents: Record<string, Wrap> = {
         JSONSchema202012KeywordConstraint: withConstraintLabels,
         JSONSchema202012JSONViewer: withNameLabel,
+        OperationSummary: withApiKeyAccepted,
         parameters: withLabelsInBoundary,
         responses: withLabelsInBoundary,
         SyntaxHighlighter: withDocsCode,

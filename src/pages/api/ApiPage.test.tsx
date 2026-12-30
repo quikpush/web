@@ -24,6 +24,7 @@ tags:
     description: Tag text
 security:
   - sessionToken: []
+  - apiKey: []
 paths:
   /v1/messages:
     post:
@@ -65,6 +66,16 @@ paths:
       responses:
         "200":
           description: Deleted
+  /v1/auth/logout:
+    post:
+      tags: [${words.tag}]
+      operationId: logout
+      summary: Logout
+      security:
+        - sessionToken: []
+      responses:
+        "200":
+          description: Bye
   /health:
     get:
       tags: [${words.tag}]
@@ -80,6 +91,10 @@ components:
       type: http
       scheme: bearer
       description: How to sign in
+    apiKey:
+      type: http
+      scheme: bearer
+      description: How to use a key
   schemas:
     Thing:
       type: object
@@ -121,9 +136,11 @@ describe("ApiPage", () =>
         expect(fetchMock.mock.calls[0]?.[0]).toBe("https://api.quikpu.sh/openapi.yaml");
         expect(screen.getByText("https://api.example.com")).toBeInTheDocument();
         expect(screen.getByText("How to sign in")).toBeInTheDocument();
+        expect(screen.getByText("How to use a key")).toBeInTheDocument();
         expect(await screen.findByText("Refused")).toBeInTheDocument();
         expect(screen.getByText("Request body")).toBeInTheDocument();
-        expect(screen.getAllByText("Session token")).toHaveLength(2);
+        expect(screen.getAllByText("Session token or API key", { selector: ".docs-token-badge" })).toHaveLength(2);
+        expect(screen.getAllByText("Session token", { selector: ".docs-token-badge" })).toHaveLength(1);
 
         expect(screen.queryByRole("button", { name: /try it out|execute|authorize/i })).toBeNull();
         expect(container.querySelectorAll("main")).toHaveLength(1);
@@ -135,7 +152,8 @@ describe("ApiPage", () =>
             expect(screen.getByText("Refus")).toBeInTheDocument();
         });
         expect(screen.queryByText("Refused")).toBeNull();
-        expect(screen.getAllByText("Jeton de session")).toHaveLength(2);
+        expect(screen.getAllByText("Jeton de session ou clé d'API", { selector: ".docs-token-badge" })).toHaveLength(2);
+        expect(screen.getAllByText("Jeton de session", { selector: ".docs-token-badge" })).toHaveLength(1);
         for (const label of ["Paramètres", "Corps de la requête", "Réponses", "Schémas", "En-têtes :"])
         {
             expect(screen.getByText(label), label).toBeInTheDocument();
