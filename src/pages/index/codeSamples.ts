@@ -17,7 +17,7 @@ export interface CodeSample
     readonly code: string;
 }
 
-const ENDPOINT = "https://api.quikpu.sh/v1/users/<user-uuid>/messages";
+const ENDPOINT = "https://api.quikpu.sh/v1/messages";
 const DATA_JSON = "{\"title\": \"Deploy finished\", \"message\": \"Version 1.4.2 is live.\", \"priority\": \"high\", \"channel\": \"deploys\"}";
 
 function join(lines: readonly string[]): string
@@ -33,7 +33,7 @@ export const CODE_SAMPLES: readonly CodeSample[] = [
         commentStyle: "hash",
         code: join([
             `curl -X POST "${ENDPOINT}" \\`,
-            "  -H \"Authorization: Bearer <session-token>\" \\",
+            "  -H \"Authorization: Bearer <api-key>\" \\",
             "  -H \"Content-Type: application/json\" \\",
             `  -d '{"data": ${DATA_JSON}}'`,
         ]),
@@ -46,7 +46,7 @@ export const CODE_SAMPLES: readonly CodeSample[] = [
             `const response = await fetch("${ENDPOINT}", {`,
             "    method: \"POST\",",
             "    headers: {",
-            "        \"Authorization\": \"Bearer <session-token>\",",
+            "        \"Authorization\": \"Bearer <api-key>\",",
             "        \"Content-Type\": \"application/json\",",
             "    },",
             "    body: JSON.stringify({",
@@ -74,7 +74,7 @@ export const CODE_SAMPLES: readonly CodeSample[] = [
             "",
             "response = requests.post(",
             `    "${ENDPOINT}",`,
-            "    headers={\"Authorization\": \"Bearer <session-token>\"},",
+            "    headers={\"Authorization\": \"Bearer <api-key>\"},",
             "    json={",
             "        \"data\": {",
             "            \"title\": \"Deploy finished\",",
@@ -99,7 +99,7 @@ export const CODE_SAMPLES: readonly CodeSample[] = [
             "",
             "using var client = new HttpClient();",
             `using var request = new HttpRequestMessage(HttpMethod.Post, "${ENDPOINT}");`,
-            "request.Headers.Authorization = new AuthenticationHeaderValue(\"Bearer\", \"<session-token>\");",
+            "request.Headers.Authorization = new AuthenticationHeaderValue(\"Bearer\", \"<api-key>\");",
             "request.Content = JsonContent.Create(new",
             "{",
             "    data = new",
@@ -135,7 +135,7 @@ export const CODE_SAMPLES: readonly CodeSample[] = [
             "",
             "    let response = reqwest::blocking::Client::new()",
             `        .post("${ENDPOINT}")`,
-            "        .bearer_auth(\"<session-token>\")",
+            "        .bearer_auth(\"<api-key>\")",
             "        .json(&body)",
             "        .send()?",
             "        .error_for_status()?;",
@@ -170,7 +170,7 @@ export const CODE_SAMPLES: readonly CodeSample[] = [
             "        \"\\\"priority\\\": \\\"high\\\", \\\"channel\\\": \\\"deploys\\\"}}\";",
             "",
             "    curl_slist* headers = nullptr;",
-            "    headers = curl_slist_append(headers, \"Authorization: Bearer <session-token>\");",
+            "    headers = curl_slist_append(headers, \"Authorization: Bearer <api-key>\");",
             "    headers = curl_slist_append(headers, \"Content-Type: application/json\");",
             "",
             `    curl_easy_setopt(curl, CURLOPT_URL, "${ENDPOINT}");`,
@@ -214,7 +214,7 @@ export const CODE_SAMPLES: readonly CodeSample[] = [
             "",
             "    val request = HttpRequest.newBuilder()",
             `        .uri(URI.create("${ENDPOINT}"))`,
-            "        .header(\"Authorization\", \"Bearer <session-token>\")",
+            "        .header(\"Authorization\", \"Bearer <api-key>\")",
             "        .header(\"Content-Type\", \"application/json\")",
             "        .POST(HttpRequest.BodyPublishers.ofString(body))",
             "        .build()",
@@ -235,7 +235,7 @@ export const CODE_SAMPLES: readonly CodeSample[] = [
             `let url = URL(string: "${ENDPOINT}")!`,
             "var request = URLRequest(url: url)",
             "request.httpMethod = \"POST\"",
-            "request.setValue(\"Bearer <session-token>\", forHTTPHeaderField: \"Authorization\")",
+            "request.setValue(\"Bearer <api-key>\", forHTTPHeaderField: \"Authorization\")",
             "request.setValue(\"application/json\", forHTTPHeaderField: \"Content-Type\")",
             "",
             "let payload = [\"data\": [",

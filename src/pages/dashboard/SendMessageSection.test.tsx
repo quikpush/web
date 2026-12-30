@@ -24,7 +24,7 @@ import {
 import { SendMessageSection } from "./SendMessageSection";
 import { Toaster } from "./Toaster";
 
-const SEND_ROUTE = `POST /v1/users/${TEST_USERID}/messages`;
+const SEND_ROUTE = "POST /v1/messages";
 const SESSION: Session = { token: TEST_TOKEN, username: TEST_USERNAME, userId: TEST_USERID, signedInAt: 1_800_000_000_000 };
 
 const SUMMARY = { sent: 1, failed: 0, removed: 0, skipped: 0 };

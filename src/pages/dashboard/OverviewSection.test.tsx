@@ -10,7 +10,7 @@ import { type Language } from "../../i18n";
 import { TEST_TOKEN, TEST_USERID, TEST_USERNAME, deferred, jsonResponse, mockApi, renderPage, spyOnNavigation } from "../auth/testHelpers";
 import { OverviewSection, getUsage } from "./OverviewSection";
 
-const ROW = { start: Math.floor(Date.now() / 1000), credential: "session", route: "POST /v1/users/{user-id}/messages", calls: 1, messages: 7 };
+const ROW = { start: Math.floor(Date.now() / 1000), credential: "session", route: "POST /v1/messages", calls: 1, messages: 7 };
 
 function usageBody(granularity: TimePeriod, changes: Readonly<Record<string, unknown>> = {}): Readonly<Record<string, unknown>>
 {

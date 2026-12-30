@@ -143,7 +143,7 @@ describe("DashboardPage session", () =>
 
 describe("DashboardPage overview refresh", () =>
 {
-    const SEND_ROUTE = `POST /v1/users/${TEST_USERID}/messages`;
+    const SEND_ROUTE = "POST /v1/messages";
     const USAGE_ROUTE = "GET /v1/users/me/usage";
     const USAGE_AFTER_SEND = jsonResponse(200, {
         plan: "free",

@@ -10,7 +10,7 @@ import { ApiPage } from "./ApiPage";
 import { strings } from "./strings";
 
 /** @brief A small description that uses the parts of OpenAPI the push server uses. */
-function createDocument(words: { readonly tag: string; readonly send: string; readonly error: string }): string
+function createDocument(words: { readonly tag: string; readonly send: string; readonly remove: string; readonly error: string }): string
 {
     return `openapi: 3.1.0
 info:
@@ -25,18 +25,11 @@ tags:
 security:
   - sessionToken: []
 paths:
-  /v1/users/{user-id}/messages:
+  /v1/messages:
     post:
       tags: [${words.tag}]
       operationId: sendMessage
       summary: ${words.send}
-      parameters:
-        - name: user-id
-          in: path
-          required: true
-          schema:
-            type: string
-          example: some-user
       requestBody:
         required: true
         content:
@@ -57,6 +50,21 @@ paths:
               description: Challenge
               schema:
                 type: string
+  /v1/auth/tokens/{token-id}:
+    delete:
+      tags: [${words.tag}]
+      operationId: deleteToken
+      summary: ${words.remove}
+      parameters:
+        - name: token-id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: some-token
+      responses:
+        "200":
+          description: Deleted
   /health:
     get:
       tags: [${words.tag}]
@@ -85,8 +93,8 @@ components:
 `;
 }
 
-const ENGLISH = createDocument({ tag: "messages", send: "Send a push", error: "Refused" });
-const FRENCH = createDocument({ tag: "envois", send: "Envoyer une notification", error: "Refus" });
+const ENGLISH = createDocument({ tag: "messages", send: "Send a push", remove: "Delete a token", error: "Refused" });
+const FRENCH = createDocument({ tag: "envois", send: "Envoyer une notification", remove: "Supprimer un jeton", error: "Refus" });
 
 function answerWith(body: string, status = 200): Response
 {
@@ -115,7 +123,7 @@ describe("ApiPage", () =>
         expect(screen.getByText("How to sign in")).toBeInTheDocument();
         expect(await screen.findByText("Refused")).toBeInTheDocument();
         expect(screen.getByText("Request body")).toBeInTheDocument();
-        expect(screen.getByText("Session token")).toBeInTheDocument();
+        expect(screen.getAllByText("Session token")).toHaveLength(2);
 
         expect(screen.queryByRole("button", { name: /try it out|execute|authorize/i })).toBeNull();
         expect(container.querySelectorAll("main")).toHaveLength(1);
@@ -127,11 +135,16 @@ describe("ApiPage", () =>
             expect(screen.getByText("Refus")).toBeInTheDocument();
         });
         expect(screen.queryByText("Refused")).toBeNull();
-        expect(screen.getByText("Jeton de session")).toBeInTheDocument();
+        expect(screen.getAllByText("Jeton de session")).toHaveLength(2);
         for (const label of ["Paramètres", "Corps de la requête", "Réponses", "Schémas", "En-têtes :"])
         {
             expect(screen.getByText(label), label).toBeInTheDocument();
         }
+
+        // The only operation with a parameter, so the labels of a parameter are checked below too.
+        await openOperation("Supprimer un jeton");
+        expect(await screen.findByText("token-id")).toBeInTheDocument();
+        expect(screen.getByText("some-token", { exact: false })).toBeInTheDocument();
 
         // The limits of a value are only shown once its schema is open.
         for (const button of screen.getAllByRole("button", { name: "Tout développer" }))
