@@ -15,7 +15,7 @@ import { Logo } from "./Logo";
 
 const MENU_ID = "site-menu";
 
-const LINK_CLASSES = "rounded-control px-3 py-2 text-sm text-ink-muted transition-colors hover:text-ink";
+const LINK_CLASSES = "rounded-control px-3 py-2 lg:px-2 text-sm text-ink-muted transition-colors hover:text-ink";
 
 /**
  * @brief The site header: logo, section links, language switcher and the sign in or dashboard actions.
@@ -86,10 +86,11 @@ export function Header(): ReactElement
                     )}
                 >
                     <nav aria-label={common.nav.label}>
-                        <ul className="flex flex-col gap-1 lg:flex-row lg:items-center lg:justify-center lg:pl-6">
+                        <ul className="flex flex-col gap-1 lg:flex-row lg:items-center lg:justify-center lg:pl-2">
                             <li><a className={LINK_CLASSES} href={SECTION_LINKS.features}>{common.nav.features}</a></li>
                             <li><a className={LINK_CLASSES} href={SECTION_LINKS.howItWorks}>{common.nav.howItWorks}</a></li>
                             <li><a className={LINK_CLASSES} href={SECTION_LINKS.openSource}>{common.nav.openSource}</a></li>
+                            <li><a className={LINK_CLASSES} href={PAGE_PATHS.docs}>{common.nav.docs}</a></li>
                             <li><a className={LINK_CLASSES} href={PAGE_PATHS.api}>{common.nav.api}</a></li>
                             <li><a className={LINK_CLASSES} href={EXTERNAL_LINKS.github} rel="noopener noreferrer">{common.nav.github}</a></li>
                         </ul>

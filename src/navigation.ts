@@ -9,6 +9,7 @@ export const PAGE_PATHS = {
     register: "/register.html",
     dashboard: "/dashboard.html",
     api: "/api.html",
+    docs: "/docs.html",
     error: "/error.html",
     privacyPolicy: "/privacy-policy.html",
 } as const;
@@ -27,6 +28,11 @@ export const SECTION_LINKS = {
     features: "/#features",
     howItWorks: "/#how-it-works",
     openSource: "/#open-source",
+} as const;
+
+/** @brief Entries of the documentation page, as root-absolute links. */
+export const DOC_LINKS = {
+    apiCallLimits: `${PAGE_PATHS.docs}#api-call-limits`,
 } as const;
 
 /** @brief External links. */

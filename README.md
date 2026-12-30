@@ -16,6 +16,7 @@ QuikPush API; it has no backend of its own.
 |------|---------|
 | `index.html` | Landing page |
 | `api.html` | API reference, read from the OpenAPI file of the server |
+| `docs.html` | Documentation: notes about using the service |
 | `login.html` | Sign in |
 | `register.html` | Create an account |
 | `dashboard.html` | The signed-in account: usage, send a message, access tokens, devices, log out and account deletion |
