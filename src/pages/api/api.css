@@ -463,6 +463,13 @@ html.dark-mode .swagger-ui {
         .opblock .opblock-summary-path-description-wrapper {
             flex-basis: 100%;
         }
+
+        .docs-token-badge {
+            max-width: 7rem;
+            border-radius: 0.75rem;
+            text-align: center;
+            white-space: normal;
+        }
     }
 }
 

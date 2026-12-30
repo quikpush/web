@@ -41,6 +41,11 @@ export function DocsLayout({ getComponent, specSelectors }: DocsLayoutProps): Re
         return typeof value === "string" ? value : "";
     };
 
+    const schemes = [
+        { name: text.sessionToken, description: read("components", "securitySchemes", "sessionToken", "description") },
+        { name: text.apiKey, description: read("components", "securitySchemes", "apiKey", "description") },
+    ].filter(({ description }) => description !== "");
+
     return (
         <div className="swagger-ui">
             <dl className="grid gap-4 rounded-card border border-line bg-surface p-5 text-sm sm:grid-cols-3">
@@ -65,7 +70,12 @@ export function DocsLayout({ getComponent, specSelectors }: DocsLayoutProps): Re
 
             <section aria-labelledby="authentication-heading" className="mt-12">
                 <h2 id="authentication-heading" className={HEADING_CLASSES}>{text.authentication}</h2>
-                <div className="mt-4">{markdown(read("components", "securitySchemes", "sessionToken", "description"))}</div>
+                {schemes.map(({ name, description }) => (
+                    <div key={name} className="mt-4">
+                        <h3 className="font-semibold text-ink">{name}</h3>
+                        <div className="mt-2">{markdown(description)}</div>
+                    </div>
+                ))}
             </section>
 
             <section aria-labelledby="operations-heading" className="mt-12">

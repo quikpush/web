@@ -27,14 +27,14 @@ export const strings = defineStrings(
         },
         code: {
             heading: "Send a push in one request",
-            intro: "Your backend calls the push server with the API key and the user id. Pick your language.",
+            intro: "Your backend calls the push server with an API key or a session token. Pick your language.",
             tabsLabel: "Code sample language",
             copy: "Copy",
             copied: "Copied",
             copyFailed: "Copy failed",
             copyLabel: "Copy the code sample",
             apiReference: "See the full API reference",
-            placeholders: "Replace <user-uuid> and <session-token> with your own values.",
+            placeholders: "Replace <access-token> with your own API key or session token. An API key needs the \"Send Messages\" permission.",
             dataNote: "Every value in data is a string, and all keys and values together may hold up to 4096 bytes. The Android app reads title, message, priority and channel.",
             responseLabel: "On success the server answers",
             responseStatus: "202",
@@ -44,11 +44,11 @@ export const strings = defineStrings(
             steps: [
                 {
                     title: "Your backend",
-                    body: "Your code sends one HTTP request with an API key to the push server, for the user you want to notify.",
+                    body: "Your code sends one HTTP request with your API key or session token to the push server.",
                 },
                 {
                     title: "QuikPush",
-                    body: "The push server accepts the message and delivers it through Firebase Cloud Messaging to every device registered for that user.",
+                    body: "The push server accepts the message and delivers it through Firebase Cloud Messaging to every device registered to your account.",
                 },
                 {
                     title: "Your devices",
@@ -133,14 +133,14 @@ export const strings = defineStrings(
         },
         code: {
             heading: "Envoyez une notification en une requête",
-            intro: "Votre serveur appelle le serveur de notifications avec la clé d'API et l'identifiant de l'utilisateur. Choisissez votre langage.",
+            intro: "Votre serveur appelle le serveur de notifications avec une clé d'API ou un jeton de session. Choisissez votre langage.",
             tabsLabel: "Langage de l'exemple de code",
             copy: "Copier",
             copied: "Copié",
             copyFailed: "Échec de la copie",
             copyLabel: "Copier l'exemple de code",
             apiReference: "Consulter la référence complète de l'API",
-            placeholders: "Remplacez <user-uuid> et <session-token> par vos propres valeurs.",
+            placeholders: "Remplacez <access-token> par votre propre clé d'API ou jeton de session. Une clé d'API doit avoir le droit d'accès «\u00a0Envoyer des messages\u00a0».",
             dataNote: "Chaque valeur de data est une chaîne de caractères, et l'ensemble des clés et des valeurs peut contenir jusqu'à 4096 octets. L'application Android lit title, message, priority et channel.",
             responseLabel: "En cas de succès, le serveur répond",
             responseStatus: "202",
@@ -150,11 +150,11 @@ export const strings = defineStrings(
             steps: [
                 {
                     title: "Votre serveur",
-                    body: "Votre code envoie une requête HTTP avec une clé d'API au serveur de notifications, pour l'utilisateur à avertir.",
+                    body: "Votre code envoie une requête HTTP avec votre clé d'API ou votre jeton de session au serveur de notifications.",
                 },
                 {
                     title: "QuikPush",
-                    body: "Le serveur accepte le message et le transmet par Firebase Cloud Messaging à chaque appareil enregistré pour cet utilisateur.",
+                    body: "Le serveur accepte le message et le transmet par Firebase Cloud Messaging à chaque appareil enregistré dans votre compte.",
                 },
                 {
                     title: "Vos appareils",

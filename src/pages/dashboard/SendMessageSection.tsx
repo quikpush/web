@@ -168,7 +168,7 @@ export function SendMessageSection({ session, onSent }: { session: Session, read
             wait,
             ...(excludedToken !== "" ? { exclude_device_token: excludedToken } : {}),
         };
-        const result = await send("POST", `/v1/users/${session.userId}/messages`, { token: session.token, body });
+        const result = await send("POST", "/v1/messages", { token: session.token, body });
         const succeeded = result.kind === "response" && isSuccessStatus(result.status);
         const summary = succeeded ? summaryOf(result.body) : null;
 

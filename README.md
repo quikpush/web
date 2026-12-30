@@ -115,10 +115,14 @@ It uses these endpoints:
 | `POST /v1/auth/tokens` | Create an access token |
 | `DELETE /v1/auth/tokens/{token-id}` | Delete an access token |
 | `GET /v1/devices` | List the registered devices, also to exclude one from a message |
-| `POST /v1/users/{user-id}/messages` | Send a message to the devices of the account |
+| `POST /v1/messages` | Send a message to the devices of the account |
 | `GET /v1/users/me/usage` | Show the limits and the messages per hour, day or month |
 | `DELETE /v1/users/me` | Delete the account |
 | `GET /openapi.yaml`, `GET /openapi.fr.yaml` | Show the API reference in English or French |
+
+The endpoints that need a bearer token accept a session token or an API key (an access token
+from the dashboard), except `POST /v1/auth/logout` and `POST /v1/auth/validate`, which accept
+only a session token. An API key also needs the permission for the endpoint.
 
 ## Access tokens
 
