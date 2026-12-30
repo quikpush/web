@@ -16,7 +16,7 @@ import { bucketsOf } from "./usageBuckets";
 /** The last second a Date can hold. */
 const MAX_SECONDS = 8.64e12;
 
-export interface Limits
+export interface LimitsResponse
 {
     readonly calls_per_minute: number;
     readonly calls_per_month: number;
@@ -25,7 +25,23 @@ export interface Limits
     readonly messages_per_month: number;
 }
 
-function isLimits(value: unknown): value is Limits
+export interface Limits
+{
+    readonly callsPerMinute: number;
+    readonly callsPerMonth: number;
+    /** @brief `null` when the plan has no daily cap. */
+    readonly messagesPerDay: number | null;
+    readonly messagesPerMonth: number;
+}
+
+const toLimits = (r: LimitsResponse): Limits => ({
+  callsPerMinute: r.calls_per_minute,
+  callsPerMonth: r.calls_per_month,
+  messagesPerDay: r.messages_per_day,
+  messagesPerMonth: r.messages_per_month,
+});
+
+function isLimitsResponse(value: unknown): value is LimitsResponse
 {
     if (typeof value !== "object" || value === null)
     {
@@ -39,14 +55,27 @@ function isLimits(value: unknown): value is Limits
         && typeof limits.messages_per_month === "number";
 }
 
-export interface CurrentUsage
+export interface CurrentUsageResponse
 {
     readonly calls_this_month: number;
     readonly messages_this_month: number;
     readonly messages_today: number;
 }
 
-function isCurrentUsage(value: unknown): value is CurrentUsage
+export interface CurrentUsage
+{
+    readonly callsThisMonth: number;
+    readonly messagesThisMonth: number;
+    readonly messagesToday: number;
+}
+
+const toCurrentUsage = (r: CurrentUsageResponse): CurrentUsage => ({
+  callsThisMonth: r.calls_this_month,
+  messagesThisMonth: r.messages_this_month,
+  messagesToday: r.messages_today,
+});
+
+function isCurrentUsageResponse(value: unknown): value is CurrentUsageResponse
 {
     if (typeof value !== "object" || value === null)
     {
@@ -85,17 +114,8 @@ function isRouteUsage(value: unknown): value is RouteUsage
         && Math.abs(usageRecord.start) <= MAX_SECONDS;
 }
 
-export class Usage
+export interface Usage
 {
-    constructor(currentUsage: CurrentUsage, limits: Limits, granularity: TimePeriod, plan: string, usage: readonly RouteUsage[])
-    {
-        this.currentUsage = currentUsage;
-        this.limits = limits;
-        this.granularity = granularity;
-        this.plan = plan;
-        this.usage = usage;
-    }
-
     readonly currentUsage: CurrentUsage;
     readonly limits: Limits;
     readonly granularity: TimePeriod;
@@ -120,18 +140,18 @@ function usageOf(body: unknown, period: TimePeriod): Usage | null
     }
 
     const currentUsage: unknown = body.current;
-    if(!isCurrentUsage(currentUsage))
+    if(!isCurrentUsageResponse(currentUsage))
     {
         return null;
     }
 
     const limits: unknown = body.limits;
-    if(!isLimits(limits))
+    if(!isLimitsResponse(limits))
     {
         return null;
     }
 
-    return new Usage(currentUsage, limits, period, body.plan, routeUsages);
+    return {currentUsage: toCurrentUsage(currentUsage), limits: toLimits(limits), granularity: period, plan: body.plan, usage: routeUsages };
 }
 
 /** @brief Result of getUsage. `unauthorized` means the session is no longer valid. */
@@ -232,11 +252,11 @@ export function OverviewSection({ session, refreshKey }: { readonly session: Ses
             {loaded !== null && (
                 <>
                     <section aria-labelledby="messages-today-heading" className="rounded-card border border-line bg-surface p-6">
-                        <p className="text-2xl font-semibold">{numbers.format(loaded.usage.currentUsage.messages_today)} / {formatLimit(loaded.usage.limits.messages_per_day)}</p>
+                        <p className="text-2xl font-semibold">{numbers.format(loaded.usage.currentUsage.messagesToday)} / {formatLimit(loaded.usage.limits.messagesPerDay)}</p>
                         <h2 id="messages-today-heading">{text.messages_today}</h2>
                     </section>
                     <section aria-labelledby="messages-month-heading" className="rounded-card border border-line bg-surface p-6">
-                        <p className="text-2xl font-semibold">{numbers.format(loaded.usage.currentUsage.messages_this_month)} / {formatLimit(loaded.usage.limits.messages_per_month)}</p>
+                        <p className="text-2xl font-semibold">{numbers.format(loaded.usage.currentUsage.messagesThisMonth)} / {formatLimit(loaded.usage.limits.messagesPerMonth)}</p>
                         <h2 id="messages-month-heading">{text.messages_month}</h2>
                     </section>
                 </>
