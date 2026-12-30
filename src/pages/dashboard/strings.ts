@@ -323,7 +323,7 @@ export const strings = defineStrings(
             failed: "Votre utilisation n'a pas pu être chargée.",
             tooManyCalls: "Trop de requêtes. Attendez une minute, puis réessayez.",
             retry: "Réessayer",
-            apiCallsMonth: "Appels d'API ce mois",
+            apiCallsMonth: "Appels d'API ce mois-ci",
         },
     },
 );
