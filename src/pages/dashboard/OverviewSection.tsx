@@ -194,6 +194,7 @@ export function OverviewSection({ session, refreshKey }: { readonly session: Ses
             {
                 case "success":
                     setLoaded({ usage: result.usage, receivedAt: Date.now() });
+                    setFailure(null);
                     setLoading(false);
                     break;
                 case "unauthorized":

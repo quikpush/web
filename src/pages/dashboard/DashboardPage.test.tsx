@@ -158,6 +158,11 @@ describe("DashboardPage overview refresh", () =>
     {
         signInAndRender({});
         await screen.findByText("0 / 5,000");
+        return sendFromTab(answer);
+    }
+
+    async function sendFromTab(answer: Response): Promise<ReturnType<typeof mockApi>>
+    {
         const api = mockApi({ ...VALID_SESSION, [USAGE_ROUTE]: USAGE_AFTER_SEND, [SEND_ROUTE]: answer });
 
         await userEvent.click(screen.getByRole("tab", { name: "Send" }));
@@ -173,6 +178,17 @@ describe("DashboardPage overview refresh", () =>
         expect(await screen.findByText("1 / 5,000")).toBeInTheDocument();
         expect(callsTo(api, SEND_ROUTE)).toBe(1);
         expect(callsTo(api, USAGE_ROUTE)).toBe(1);
+    });
+
+    it("removes an earlier error when the usage loads after a message is sent", async () =>
+    {
+        signInAndRender({ [USAGE_ROUTE]: jsonResponse(429, { error: "too many calls" }) });
+        expect(await screen.findByText("Too many requests.", { exact: false })).toBeInTheDocument();
+
+        await sendFromTab(jsonResponse(200, { sent: 1, failed: 0, removed: 0, skipped: 0 }));
+
+        expect(await screen.findByText("1 / 5,000")).toBeInTheDocument();
+        expect(screen.queryByText("Too many requests.", { exact: false })).toBeNull();
     });
 
     it("does not load the usage again when the message is refused", async () =>
