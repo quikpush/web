@@ -108,7 +108,7 @@ describe("CodeTabs", () =>
         for (const sample of CODE_SAMPLES)
         {
             expect(sample.code, sample.id).toContain("https://api.quikpu.sh/v1/messages");
-            expect(sample.code, sample.id).toContain("<api-key>");
+            expect(sample.code, sample.id).toContain("<access-token>");
             expect(sample.code, sample.id).toContain("deploys");
             expect(sample.code, sample.id).toContain("high");
         }
