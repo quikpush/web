@@ -248,7 +248,7 @@ export function OverviewSection({ session, refreshKey }: { readonly session: Ses
     }
 
     return (
-        <div className="grid grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
             {loaded !== null && (
                 <>
                     <section aria-labelledby="messages-today-heading" className="rounded-card border border-line bg-surface p-6">
@@ -265,7 +265,7 @@ export function OverviewSection({ session, refreshKey }: { readonly session: Ses
                     </section>
                 </>
             )}
-            <section aria-labelledby="activity-heading" aria-busy={loading} className="col-span-3 rounded-card border border-line bg-surface p-6">
+            <section aria-labelledby="activity-heading" aria-busy={loading} className="rounded-card border border-line bg-surface p-6 md:col-span-3">
                 <div className="mb-16 flex flex-wrap items-center justify-between gap-4">
                     <div>
                         <h2 id="activity-heading" className="text-lg font-semibold">{text.overview.activity}</h2>
