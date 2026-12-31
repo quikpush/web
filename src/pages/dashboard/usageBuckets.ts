@@ -13,12 +13,15 @@ export const BUCKET_COUNTS: Readonly<Record<TimePeriod, number>> = {
     month: 13,
 };
 
-/** @brief The messages of one hour, day or month. */
+/** @brief What a chart counts. */
+export type UsageMetric = "messages" | "calls";
+
+/** @brief The messages or the API calls of one hour, day or month. */
 export interface UsageBucket
 {
     /** @brief In milliseconds since 1970-01-01 UTC. */
     readonly start: number;
-    readonly messages: number;
+    readonly count: number;
 }
 
 /** The start of the bucket that holds a time, or of one that is `back` buckets before it. In UTC, like the API. */
@@ -42,18 +45,24 @@ function bucketStart(time: number, period: TimePeriod, back = 0): number
 /**
  * @brief Adds up the rows of each bucket, and adds the empty buckets that the API leaves out.
  * @param rows The rows of the API: one per bucket, credential and route, with `start` in seconds.
+ * @param metric What to add up.
  * @param period The size of the buckets.
  * @param now The time the rows were read, in milliseconds.
  * @returns Every bucket of the history, oldest first.
  */
-export function bucketsOf(rows: readonly { readonly start: number; readonly messages: number }[], period: TimePeriod, now: number): readonly UsageBucket[]
+export function bucketsOf<Metric extends UsageMetric>(
+    rows: readonly (Readonly<Record<Metric, number>> & { readonly start: number })[],
+    metric: Metric,
+    period: TimePeriod,
+    now: number,
+): readonly UsageBucket[]
 {
     const totals = new Map<number, number>();
     let last = bucketStart(now, period);
     for (const row of rows)
     {
         const start = bucketStart(row.start * 1000, period);
-        totals.set(start, (totals.get(start) ?? 0) + row.messages);
+        totals.set(start, (totals.get(start) ?? 0) + row[metric]);
         // The clock of the server may already be in the next bucket.
         last = Math.max(last, start);
     }
@@ -61,7 +70,7 @@ export function bucketsOf(rows: readonly { readonly start: number; readonly mess
     return Array.from({ length: count }, (_, index) =>
     {
         const start = bucketStart(last, period, count - 1 - index);
-        return { start, messages: totals.get(start) ?? 0 };
+        return { start, count: totals.get(start) ?? 0 };
     });
 }
 
