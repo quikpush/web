@@ -6,13 +6,12 @@ import { useEffect, useState, type ReactElement } from "react";
 import { expireSession, type Session } from "../../session";
 import { isSuccessStatus, send, type RawResponse } from "../../api/send";
 import { failureOf, type ApiFailure, type Unauthorized } from "../../api/authApi";
-import { Alert, Button, LoadingIndicator, TimePeriodSwitcher, classNames, type ButtonVariant, type TimePeriod } from "../../components";
+import { Alert, Button, type ButtonVariant, type TimePeriod } from "../../components";
 import { useLanguage, useStrings } from "../../i18n";
 import { DOC_PATHS } from "../../navigation";
 import { strings } from "./strings";
 import { DATE_LOCALES } from "./tokenExpiration";
-import { UsageChart } from "./UsageChart";
-import { bucketsOf, type UsageMetric } from "./usageBuckets";
+import { UsageCard } from "./UsageCard";
 import { Info } from "lucide-react";
 import { getBrowserDevice } from "./browser";
 import { getVapidPublicKey } from "./vapidPublicKey";
@@ -185,58 +184,11 @@ export async function getUsage(token: string, period: TimePeriod): Promise<GetUs
     return failureOf(raw);
 }
 
-/** A usage answer and when it came, in milliseconds. */
-interface LoadedUsage
+/** @brief A usage answer and when it came, in milliseconds. */
+export interface LoadedUsage
 {
     readonly usage: Usage;
     readonly receivedAt: number;
-}
-
-interface UsageCardProps
-{
-    readonly metric: UsageMetric;
-    readonly headingId: string;
-    readonly heading: string;
-    readonly period: TimePeriod;
-    readonly loading: boolean;
-    readonly failure: ApiFailure | null;
-    readonly loaded: LoadedUsage | null;
-    readonly onPeriodChange: (period: TimePeriod) => void;
-    readonly onRetry: () => void;
-}
-
-/** A card with the period buttons and the chart of the messages or the API calls. */
-function UsageCard({ metric, headingId, heading, period, loading, failure, loaded, onPeriodChange, onRetry }: UsageCardProps): ReactElement
-{
-    const text = useStrings(strings).overview;
-
-    return (
-        <section aria-labelledby={headingId} aria-busy={loading} className="rounded-card border border-line bg-surface p-6 md:col-span-2">
-            <div className="mb-16 flex flex-wrap items-center justify-between gap-4">
-                <div>
-                    <h2 id={headingId} className="text-lg font-semibold">{heading}</h2>
-                    <p className="text-sm text-ink-dim">{text.ranges[period]}</p>
-                </div>
-                <TimePeriodSwitcher label={text.periodLabel} names={text.periods} value={period} onChange={onPeriodChange} />
-            </div>
-            {failure !== null && (
-                <Alert variant="error">
-                    <p>{failure.kind === "rejected" && failure.status === 429 ? text.tooManyCalls : text.failed}</p>
-                    <Button variant="secondary" size="sm" className="mt-3" onClick={onRetry}>{text.retry}</Button>
-                </Alert>
-            )}
-            {failure === null && loaded === null && <LoadingIndicator className="h-48 justify-center" />}
-            {failure === null && loaded !== null && (
-                <div className={classNames("transition-opacity", loading && "opacity-50")}>
-                    <UsageChart
-                        buckets={bucketsOf(loaded.usage.usage, metric, loaded.usage.granularity, loaded.receivedAt)}
-                        metric={metric}
-                        period={loaded.usage.granularity}
-                    />
-                </div>
-            )}
-        </section>
-    );
 }
 
 async function showNotification(title: string, options = {}) 
