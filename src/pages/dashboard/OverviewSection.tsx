@@ -250,17 +250,72 @@ export function OverviewSection({ session, refreshKey }: { readonly session: Ses
     }
 
     return (
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+        <div>
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                {loaded !== null && (
+                    <>
+                        <section aria-labelledby="messages-today-heading" className="rounded-card border border-line bg-surface p-6">
+                            <p className="text-2xl font-semibold">{numbers.format(loaded.usage.currentUsage.messagesToday)} / {formatLimit(loaded.usage.limits.messagesPerDay)}</p>
+                            <h2 id="messages-today-heading">{text.overview.messagesToday}</h2>
+                        </section>
+                        <section aria-labelledby="messages-month-heading" className="rounded-card border border-line bg-surface p-6">
+                            <p className="text-2xl font-semibold">{numbers.format(loaded.usage.currentUsage.messagesThisMonth)} / {formatLimit(loaded.usage.limits.messagesPerMonth)}</p>
+                            <h2 id="messages-month-heading">{text.overview.messagesMonth}</h2>
+                        </section>
+                        
+                    </>
+                )}
+                <section aria-labelledby="activity-heading" aria-busy={loading} className="rounded-card border border-line bg-surface p-6 md:col-span-3">
+                    <div className="mb-16 flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <h2 id="activity-heading" className="text-lg font-semibold">{text.overview.activity}</h2>
+                            <p className="text-sm text-ink-dim">{text.overview.ranges[period]}</p>
+                        </div>
+                        <TimePeriodSwitcher
+                            label={text.overview.periodLabel}
+                            names={text.overview.periods}
+                            value={period}
+                            onChange={(next) =>
+                            {
+                                startLoading();
+                                setPeriod(next);
+                            }}
+                        />
+                    </div>
+                    {failure !== null && (
+                        <Alert variant="error">
+                            <p>{failure.kind === "rejected" && failure.status === 429 ? text.overview.tooManyCalls : text.overview.failed}</p>
+                            <Button
+                                variant="secondary"
+                                size="sm"
+                                className="mt-3"
+                                onClick={() =>
+                                {
+                                    startLoading();
+                                    setAttempt(attempt + 1);
+                                }}
+                            >
+                                {text.overview.retry}
+                            </Button>
+                        </Alert>
+                    )}
+                    {failure === null && loaded === null && <LoadingIndicator className="h-48 justify-center" />}
+                    {failure === null && loaded !== null && (
+                        <div className={classNames("transition-opacity", loading && "opacity-50")}>
+                            <UsageChart
+                                buckets={bucketsOf(loaded.usage.usage, loaded.usage.granularity, loaded.receivedAt)}
+                                period={loaded.usage.granularity}
+                            />
+                        </div>
+                    )}
+                </section>
+            </div>
+            <br/>
             {loaded !== null && (
-                <>
-                    <section aria-labelledby="messages-today-heading" className="rounded-card border border-line bg-surface p-6">
-                        <p className="text-2xl font-semibold">{numbers.format(loaded.usage.currentUsage.messagesToday)} / {formatLimit(loaded.usage.limits.messagesPerDay)}</p>
-                        <h2 id="messages-today-heading">{text.overview.messagesToday}</h2>
-                    </section>
-                    <section aria-labelledby="messages-month-heading" className="rounded-card border border-line bg-surface p-6">
-                        <p className="text-2xl font-semibold">{numbers.format(loaded.usage.currentUsage.messagesThisMonth)} / {formatLimit(loaded.usage.limits.messagesPerMonth)}</p>
-                        <h2 id="messages-month-heading">{text.overview.messagesMonth}</h2>
-                    </section>
+            <details className="mt-4 text-sm text-ink-muted">
+                <summary className="w-fit text-2xl font-semibold cursor-pointer hover:text-ink">{text.overview.apiCalls}</summary>
+                <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                    <section></section>
                     <section aria-labelledby="api-calls-month-heading" className="rounded-card border border-line bg-surface p-6">
                         <p className="text-2xl font-semibold">{numbers.format(loaded.usage.currentUsage.callsThisMonth)} / {formatLimit(loaded.usage.limits.callsPerMonth)}</p>
                         <div className="flex items-center gap-1">
@@ -275,52 +330,54 @@ export function OverviewSection({ session, refreshKey }: { readonly session: Ses
                             </span>
                         </div>
                     </section>
-                </>
-            )}
-            <section aria-labelledby="activity-heading" aria-busy={loading} className="rounded-card border border-line bg-surface p-6 md:col-span-3">
-                <div className="mb-16 flex flex-wrap items-center justify-between gap-4">
-                    <div>
-                        <h2 id="activity-heading" className="text-lg font-semibold">{text.overview.activity}</h2>
-                        <p className="text-sm text-ink-dim">{text.overview.ranges[period]}</p>
-                    </div>
-                    <TimePeriodSwitcher
-                        label={text.overview.periodLabel}
-                        names={text.overview.periods}
-                        value={period}
-                        onChange={(next) =>
-                        {
-                            startLoading();
-                            setPeriod(next);
-                        }}
-                    />
+
+                    {/* ADD HERE */}
+                    <section aria-labelledby="activity-heading" aria-busy={loading} className="rounded-card border border-line bg-surface p-6 md:col-span-3">
+                        <div className="mb-16 flex flex-wrap items-center justify-between gap-4">
+                            <div>
+                                <h2 id="activity-heading" className="text-lg font-semibold">{text.overview.activity}</h2>
+                                <p className="text-sm text-ink-dim">{text.overview.ranges[period]}</p>
+                            </div>
+                            <TimePeriodSwitcher
+                                label={text.overview.periodLabel}
+                                names={text.overview.periods}
+                                value={period}
+                                onChange={(next) =>
+                                {
+                                    startLoading();
+                                    setPeriod(next);
+                                }}
+                            />
+                        </div>
+                        {failure !== null && (
+                            <Alert variant="error">
+                                <p>{failure.kind === "rejected" && failure.status === 429 ? text.overview.tooManyCalls : text.overview.failed}</p>
+                                <Button
+                                    variant="secondary"
+                                    size="sm"
+                                    className="mt-3"
+                                    onClick={() =>
+                                    {
+                                        startLoading();
+                                        setAttempt(attempt + 1);
+                                    }}
+                                >
+                                    {text.overview.retry}
+                                </Button>
+                            </Alert>
+                        )}
+                        {failure === null && loaded === null && <LoadingIndicator className="h-48 justify-center" />}
+                        {failure === null && loaded !== null && (
+                            <div className={classNames("transition-opacity", loading && "opacity-50")}>
+                                <UsageChart
+                                    buckets={bucketsOf(loaded.usage.usage, loaded.usage.granularity, loaded.receivedAt)}
+                                    period={loaded.usage.granularity}
+                                />
+                            </div>
+                        )}
+                    </section>
                 </div>
-                {failure !== null && (
-                    <Alert variant="error">
-                        <p>{failure.kind === "rejected" && failure.status === 429 ? text.overview.tooManyCalls : text.overview.failed}</p>
-                        <Button
-                            variant="secondary"
-                            size="sm"
-                            className="mt-3"
-                            onClick={() =>
-                            {
-                                startLoading();
-                                setAttempt(attempt + 1);
-                            }}
-                        >
-                            {text.overview.retry}
-                        </Button>
-                    </Alert>
-                )}
-                {failure === null && loaded === null && <LoadingIndicator className="h-48 justify-center" />}
-                {failure === null && loaded !== null && (
-                    <div className={classNames("transition-opacity", loading && "opacity-50")}>
-                        <UsageChart
-                            buckets={bucketsOf(loaded.usage.usage, loaded.usage.granularity, loaded.receivedAt)}
-                            period={loaded.usage.granularity}
-                        />
-                    </div>
-                )}
-            </section>
+            </details>)}
         </div>
     );
 }
