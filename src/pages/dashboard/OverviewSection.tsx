@@ -191,9 +191,9 @@ export interface LoadedUsage
     readonly receivedAt: number;
 }
 
-async function showNotification(title: string, options = {}) 
+async function showNotification(title: string, options = {}): Promise<void>
 {
-    if (!("Notification" in window)) 
+    if (!("Notification" in window))
     {
         return;
     }
@@ -203,15 +203,15 @@ async function showNotification(title: string, options = {})
     }
 
     // Only use SW if one is already active — don't hang waiting
-    const swReg = navigator.serviceWorker?.controller
+    const swReg = "serviceWorker" in navigator && navigator.serviceWorker.controller
         ? await navigator.serviceWorker.getRegistration()
         : null;
 
-    if (swReg) 
+    if (swReg)
     {
         await swReg.showNotification(title, options);
-    } 
-    else 
+    }
+    else
     {
         new Notification(title, options);
     }
@@ -221,7 +221,7 @@ function getSubscribeFailureMessage(subscribeFailure: ApiFailure | null): string
 {
     const text = useStrings(strings);
 
-    let returnValue: string = "";
+    let returnValue = "";
     if (subscribeFailure !== null)
     {
         if (subscribeFailure.kind === "unavailable")
@@ -239,7 +239,7 @@ function getSubscribeFailureMessage(subscribeFailure: ApiFailure | null): string
                 returnValue = text.overview.apiEndpointRejected;
             }
         }
-        else if (subscribeFailure.kind === "unexpected")
+        else
         {
             returnValue = text.overview.apiEndpointUnexpectedResponse;
         }
@@ -262,8 +262,8 @@ export function OverviewSection({ session, refreshKey }: { readonly session: Ses
     const [failure, setFailure] = useState<ApiFailure | null>(null);
     const [subscribeFailure, setSubscribeFailure] = useState<ApiFailure | null>(null);
     const [loaded, setLoaded] = useState<LoadedUsage | null>(null);
-    const [buttonStyle, setButtonStyle] = useState<ButtonVariant>("primary");
-    const [registerButtonText, setRegisterButtonText] = useState(text.overview.webPushEnable);
+    const [, setButtonStyle] = useState<ButtonVariant>("primary");
+    const [, setRegisterButtonText] = useState(text.overview.webPushEnable);
 
     useEffect(() =>
     {
@@ -323,65 +323,26 @@ export function OverviewSection({ session, refreshKey }: { readonly session: Ses
         return limit === null ? text.overview.unlimited : numbers.format(limit);
     }
 
-    let localRegisterButtonText = registerButtonText;
-    let localButtonStyle = buttonStyle;
-
-    function configureButton(immediate: boolean)
+    function configureButton(): { readonly buttonText: string; readonly style: ButtonVariant }
     {
-        if (!("Notification" in window)) 
+        if (!("Notification" in window))
         {
             // Check if the browser supports notifications
             alert("This browser does not support desktop notification");
 
-            if (immediate)
-            {
-                localRegisterButtonText = text.overview.webPushUnavailable;
-                localButtonStyle = "ghost";
-            }
-            else
-            {
-                setRegisterButtonText(text.overview.webPushUnavailable);
-                setButtonStyle("ghost");
-            }
-        } 
-        else if (Notification.permission === "granted") 
-        {
-            if (immediate)
-            {
-                localRegisterButtonText = text.overview.webPushEnabled;
-                localButtonStyle = "ghost";
-            }
-            else
-            {
-                setRegisterButtonText(text.overview.webPushEnabled);
-                setButtonStyle("ghost");
-            }
+            return { buttonText: text.overview.webPushUnavailable, style: "ghost" };
         }
-        else if (Notification.permission === "denied") 
+        else if (Notification.permission === "granted")
         {
-            if (immediate)
-            {
-                localRegisterButtonText = text.overview.webPushBlocked;
-                localButtonStyle = "ghost";
-            }
-            else
-            {
-                setRegisterButtonText(text.overview.webPushBlocked);
-                setButtonStyle("ghost");
-            }
+            return { buttonText: text.overview.webPushEnabled, style: "ghost" };
         }
-        else if (Notification.permission === "default")
+        else if (Notification.permission === "denied")
         {
-            if (immediate)
-            {
-                localRegisterButtonText = text.overview.webPushEnable;
-                localButtonStyle = "primary";
-            }
-            else
-            {
-                setRegisterButtonText(text.overview.webPushEnable);
-                setButtonStyle("primary");
-            }
+            return { buttonText: text.overview.webPushBlocked, style: "ghost" };
+        }
+        else
+        {
+            return { buttonText: text.overview.webPushEnable, style: "primary" };
         }
     }
 
@@ -410,14 +371,14 @@ export function OverviewSection({ session, refreshKey }: { readonly session: Ses
             return undefined;
         }
 
-        await navigator.serviceWorker.register('/sw.js');
+        await navigator.serviceWorker.register("/sw.js");
         const registration = await navigator.serviceWorker.ready;
 
         const sub = await registration.pushManager.subscribe(
-        {
-            userVisibleOnly: true,
-            applicationServerKey: VAPID_PUBLIC_KEY
-        });
+            {
+                userVisibleOnly: true,
+                applicationServerKey: VAPID_PUBLIC_KEY,
+            });
 
         const browserDevice = getBrowserDevice();
 
@@ -428,52 +389,54 @@ export function OverviewSection({ session, refreshKey }: { readonly session: Ses
 
     async function onHandleWebPushClick() : Promise<void>
     {
-        if (!("Notification" in window)) 
+        if (!("Notification" in window))
         {
             //Do nothing
-        } 
-        else if (Notification.permission === "granted") 
+        }
+        else if (Notification.permission === "granted")
         {
             //Do nothing
-        } 
-        else if (Notification.permission !== "denied") 
+        }
+        else if (Notification.permission !== "denied")
         {
             await Notification.requestPermission();
         }
 
-        configureButton(false);
+        const { buttonText, style } = configureButton();
+        setRegisterButtonText(buttonText);
+        setButtonStyle(style);
 
-        if (("Notification" in window) && Notification.permission === "granted") 
+        if (("Notification" in window) && Notification.permission === "granted")
         {
             await showNotification("Hello there");
 
-            subscribePushNotifications(session.token);
+            void subscribePushNotifications(session.token);
         }
     }
 
-    configureButton(true);
+    const { buttonText: localRegisterButtonText, style: localButtonStyle } = configureButton();
 
     const subscribeFailureMessage: string = getSubscribeFailureMessage(subscribeFailure);
 
     return (
         <div>
             {subscribeFailure !== null && (
-            <Alert variant="error">
-                <p>{subscribeFailureMessage}</p>
-            </Alert>
+                <Alert variant="error">
+                    <p>{subscribeFailureMessage}</p>
+                </Alert>
             )}
             <br/>
             <div className="grid grid-cols-1 gap-6 md:grid-cols-1">
                 <section aria-labelledby="register-web-push-heading" className="rounded-card border border-line bg-surface p-4">
                     <div className="flex items-center justify-between gap-6">
                         <h2 id="register-web-push-heading">{text.overview.registerWebPushHeading}</h2>
-                        <Button 
-                            variant={localButtonStyle} 
+                        <Button
+                            variant={localButtonStyle}
                             className="shrink-0"
                             color="green"
                             onClick={() =>
                             {
-                                onHandleWebPushClick();
+                                void onHandleWebPushClick();
                             }}
                         >
                             {localRegisterButtonText}
@@ -542,4 +505,3 @@ export function OverviewSection({ session, refreshKey }: { readonly session: Ses
         </div>
     );
 }
-

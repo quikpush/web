@@ -2,7 +2,7 @@
 // This code is licensed under the GNU Affero General Public License v3.0, with additional terms in NOTICE.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-export interface BrowserDevice 
+export interface BrowserDevice
 {
     id: string;   // real unique key
     name: string; // display label, editable
@@ -12,7 +12,7 @@ export interface BrowserDevice
 const KEY = "quikpush.device";
 let cached: BrowserDevice | null = null;
 
-function detectBrowser(ua: string): string 
+function detectBrowser(ua: string): string
 {
     if ("brave" in navigator)
     {
@@ -20,15 +20,15 @@ function detectBrowser(ua: string): string
     }
 
     // Order matters: most browsers also claim to be Chrome and/or Safari
-    if (/Edg(e|A|iOS)?\//.test(ua)) 
-    { 
-        return "Edge"; 
+    if (/Edg(e|A|iOS)?\//.test(ua))
+    {
+        return "Edge";
     }
-    if (/OPR\/|OPiOS\//.test(ua)) 
+    if (/OPR\/|OPiOS\//.test(ua))
     {
         return "Opera";
     }
-    if (/SamsungBrowser\//.test(ua)) 
+    if (ua.includes("SamsungBrowser/"))
     {
         return "Samsung Internet";
     }
@@ -40,93 +40,107 @@ function detectBrowser(ua: string): string
     {
         return "Chrome";
     }
-    if (/Safari\//.test(ua))
+    if (ua.includes("Safari/"))
     {
         return "Safari";
     }
     return "Browser";
 }
 
-function detectOS(ua: string): string 
+function detectOS(ua: string): string
 {
-    if (/iPhone|iPod/.test(ua)) 
+    if (/iPhone|iPod/.test(ua))
     {
         return "iPhone";
     }
     // iPadOS reports itself as a Mac by default
-    if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) 
+    if (ua.includes("iPad") || (ua.includes("Macintosh") && navigator.maxTouchPoints > 1))
     {
         return "iPad";
     }
-    if (/Android/.test(ua))
+    if (ua.includes("Android"))
     {
         return "Android";
     }
-    if (/Windows/.test(ua))
+    if (ua.includes("Windows"))
     {
         return "Windows";
     }
-    if (/Macintosh/.test(ua))
+    if (ua.includes("Macintosh"))
     {
         return "Mac";
     }
-    if (/CrOS/.test(ua))
+    if (ua.includes("CrOS"))
     {
         return "ChromeOS";
     }
-    if (/Linux/.test(ua))
+    if (ua.includes("Linux"))
     {
         return "Linux";
     }
     return "Unknown OS";
 }
 
-function save(device: BrowserDevice): BrowserDevice 
+function save(device: BrowserDevice): BrowserDevice
 {
     cached = device;
-    try 
+    try
     {
         localStorage.setItem(KEY, JSON.stringify(device));
-    } 
-    catch 
-    { 
-        /* storage blocked: lasts for this page only */ 
+    }
+    catch
+    {
+        /* storage blocked: lasts for this page only */
     }
     return device;
 }
 
-export function getBrowserDevice(): BrowserDevice 
+function isBrowserDevice(value: unknown): value is BrowserDevice
 {
-    if (cached) 
+    if (typeof value !== "object" || value === null)
+    {
+        return false;
+    }
+
+    const device = value as Record<string, unknown>;
+    return typeof device.id === "string" && device.id !== ""
+        && typeof device.name === "string" && device.name !== ""
+        && typeof device.browser === "string";
+}
+
+export function getBrowserDevice(): BrowserDevice
+{
+    if (cached)
     {
         return cached;
     }
-    
-    try 
+
+    try
     {
-        const stored = JSON.parse(localStorage.getItem(KEY) ?? "null");
-        if (stored?.id && stored?.name)
+        const stored: unknown = JSON.parse(localStorage.getItem(KEY) ?? "null");
+        if (isBrowserDevice(stored))
         {
-            return (cached = stored);
+            cached = stored;
+            return stored;
         }
-    } 
-    catch 
-    { 
-        /* blocked or corrupt: recreate */ 
+    }
+    catch
+    {
+        /* blocked or corrupt: recreate */
     }
 
     const id = crypto.randomUUID(); // needs HTTPS or localhost, as does Web Push
     const ua = navigator.userAgent;
     const browser = detectBrowser(ua);
     return save(
-    {
-        id,
-        name: `${browser} on ${detectOS(ua)} (${id.slice(0, 4)})`,
-        browser: browser
-    });
+        {
+            id,
+            name: `${browser} on ${detectOS(ua)} (${id.slice(0, 4)})`,
+            browser: browser,
+        });
 }
 
-export function renameBrowserDevice(name: string): BrowserDevice 
+export function renameBrowserDevice(name: string): BrowserDevice
 {
     const device = getBrowserDevice();
     const trimmed = name.trim();
