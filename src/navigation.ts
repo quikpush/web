@@ -33,6 +33,7 @@ export const SECTION_LINKS = {
 /** @brief Root-absolute paths of the documentation entries. Each one is an HTML file whose #root has the name in data-doc. */
 export const DOC_PATHS = {
     apiCallLimits: "/docs/api-call-limits.html",
+    uptimeKuma: "/docs/uptime-kuma.html",
 } as const;
 
 /** @brief The name of a documentation entry in DOC_PATHS. */
@@ -44,6 +45,7 @@ export const EXTERNAL_LINKS = {
     pushServer: "https://github.com/quikpush/push-server",
     androidApp: "https://github.com/quikpush/android-app",
     web: "https://github.com/quikpush/web",
+    uptimeKumaMonitor: "https://uptimekuma.co/wiki/add-a-monitor-in-uptime-kuma/",
     license: "https://www.gnu.org/licenses/agpl-3.0.html",
 } as const;
 
