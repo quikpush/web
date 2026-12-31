@@ -97,7 +97,7 @@ The API at `VITE_API_BASE_URL` must answer cross-origin requests from
 `https://quikpu.sh`:
 
 - Allowed origin: `https://quikpu.sh`
-- Allowed methods: `POST` and `DELETE`, and `OPTIONS` for the preflight
+- Allowed methods: `POST`, `PUT` and `DELETE`, and `OPTIONS` for the preflight
 - Allowed headers: `Authorization` and `Content-Type`
 - No credentials: the site never sends cookies
 
@@ -116,6 +116,8 @@ It uses these endpoints:
 | `POST /v1/auth/tokens` | Create an access token |
 | `DELETE /v1/auth/tokens/{token-id}` | Delete an access token |
 | `GET /v1/devices` | List the registered devices, also to exclude one from a message |
+| `PUT /v1/devices` | Register the browser as a device, to receive notifications |
+| `GET /v1/vapid/public-key` | Get the public key that the browser needs to subscribe to notifications |
 | `POST /v1/messages` | Send a message to the devices of the account |
 | `GET /v1/users/me/usage` | Show the limits, and the messages and API calls per hour, day or month |
 | `DELETE /v1/users/me` | Delete the account |
