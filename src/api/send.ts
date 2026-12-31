@@ -20,7 +20,8 @@ export interface Unexpected
     readonly kind: "unexpected";
 }
 
-type RawResponse =
+/** @brief The outcome of a request: the unchecked response, or no usable answer. */
+export type RawResponse =
     | { readonly kind: "response"; readonly status: number; readonly body: unknown }
     | Unavailable;
 

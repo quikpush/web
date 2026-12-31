@@ -181,6 +181,9 @@ export const strings = defineStrings(
             webPushEnabled: "Enabled",
             webPushBlocked: "Blocked",
             webPushUnavailable: "Unavailable",
+            apiEndpointNotAvailable: "API endpoint is not currently available. Please try again later.",
+            apiEndpointRejected: "The call to the API endpoint was rejected. Please try again.",
+            apiEndpointUnexpectedResponse: "The call to the API endpoint returned an unexpected response. Please try again.",
         },
     },
     {
@@ -358,6 +361,9 @@ export const strings = defineStrings(
             webPushEnabled: "Désactiver",
             webPushBlocked: "Interdit",
             webPushUnavailable: "Pas disponible",
+            apiEndpointNotAvailable: "Le point de terminaison d'API n'est pas actulement disponible. S'il vous plait, reessayer plus tard.",
+            apiEndpointRejected: "L'appel au point de terminaison d'API a été rejeté. S'il vous plait reessayer.",
+            apiEndpointUnexpectedResponse: "L'appel au point de terminaison d'API a retourné un reponse inattendu. S'il vous plait reessayer.",
         },
     },
 );

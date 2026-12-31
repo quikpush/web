@@ -4,7 +4,7 @@
 
 import { useEffect, useState, type ReactElement } from "react";
 import { expireSession, type Session } from "../../session";
-import { isSuccessStatus, send } from "../../api/send";
+import { isSuccessStatus, send, type RawResponse } from "../../api/send";
 import { failureOf, type ApiFailure, type Unauthorized } from "../../api/authApi";
 import { Alert, Button, LoadingIndicator, TimePeriodSwitcher, classNames, type ButtonVariant, type TimePeriod } from "../../components";
 import { useLanguage, useStrings } from "../../i18n";
@@ -14,6 +14,8 @@ import { DATE_LOCALES } from "./tokenExpiration";
 import { UsageChart } from "./UsageChart";
 import { bucketsOf, type UsageMetric } from "./usageBuckets";
 import { Info } from "lucide-react";
+import { getBrowserDevice } from "./browser";
+import { getVapidPublicKey } from "./vapidPublicKey";
 
 /** The last second a Date can hold. */
 const MAX_SECONDS = 8.64e12;
@@ -263,6 +265,37 @@ async function showNotification(title: string, options = {})
     }
 }
 
+function getSubscribeFailureMessage(subscribeFailure: ApiFailure | null): string
+{
+    const text = useStrings(strings);
+
+    let returnValue: string = "";
+    if (subscribeFailure !== null)
+    {
+        if (subscribeFailure.kind === "unavailable")
+        {
+            returnValue = text.overview.apiEndpointNotAvailable;
+        }
+        else if (subscribeFailure.kind === "rejected")
+        {
+            if(subscribeFailure.status === 429)
+            {
+                returnValue = text.overview.tooManyCalls;
+            }
+            else
+            {
+                returnValue = text.overview.apiEndpointRejected;
+            }
+        }
+        else if (subscribeFailure.kind === "unexpected")
+        {
+            returnValue = text.overview.apiEndpointUnexpectedResponse;
+        }
+    }
+
+    return returnValue;
+}
+
 /**
  * @brief Shows the usage of the account against its limits, and charts of its messages and API calls per hour, day or month.
  * Both charts share the period: the buttons of one also change the other. The API calls are in a part that is closed at first.
@@ -275,6 +308,7 @@ export function OverviewSection({ session, refreshKey }: { readonly session: Ses
     const [attempt, setAttempt] = useState(0);
     const [loading, setLoading] = useState(true);
     const [failure, setFailure] = useState<ApiFailure | null>(null);
+    const [subscribeFailure, setSubscribeFailure] = useState<ApiFailure | null>(null);
     const [loaded, setLoaded] = useState<LoadedUsage | null>(null);
     const [buttonStyle, setButtonStyle] = useState<ButtonVariant>("primary");
     const [registerButtonText, setRegisterButtonText] = useState(text.overview.webPushEnable);
@@ -399,6 +433,47 @@ export function OverviewSection({ session, refreshKey }: { readonly session: Ses
         }
     }
 
+    async function subscribePushNotifications(token: string): Promise<RawResponse | undefined>
+    {
+        let VAPID_PUBLIC_KEY: string | undefined = undefined;
+
+        const result = await getVapidPublicKey();
+        switch (result.kind)
+        {
+            case "success":
+                VAPID_PUBLIC_KEY = result.vapidPublicKey.public_key;
+                break;
+            case "unauthorized":
+                expireSession();
+                break;
+            case "unavailable":
+            case "rejected":
+            case "unexpected":
+                setSubscribeFailure(result);
+                break;
+        }
+
+        if(typeof VAPID_PUBLIC_KEY === "undefined")
+        {
+            return undefined;
+        }
+
+        await navigator.serviceWorker.register('/sw.js');
+        const registration = await navigator.serviceWorker.ready;
+
+        const sub = await registration.pushManager.subscribe(
+        {
+            userVisibleOnly: true,
+            applicationServerKey: VAPID_PUBLIC_KEY
+        });
+
+        const browserDevice = getBrowserDevice();
+
+        const data = { device_token: browserDevice.id, platform: browserDevice.browser, device_name: browserDevice.name, extra: sub };
+
+        return await send("PUT", "/v1/devices", { token, body: data });
+    }
+
     async function onHandleWebPushClick() : Promise<void>
     {
         if (!("Notification" in window)) 
@@ -419,13 +494,23 @@ export function OverviewSection({ session, refreshKey }: { readonly session: Ses
         if (("Notification" in window) && Notification.permission === "granted") 
         {
             await showNotification("Hello there");
+
+            subscribePushNotifications(session.token);
         }
     }
 
     configureButton(true);
 
+    const subscribeFailureMessage: string = getSubscribeFailureMessage(subscribeFailure);
+
     return (
         <div>
+            {subscribeFailure !== null && (
+            <Alert variant="error">
+                <p>{subscribeFailureMessage}</p>
+            </Alert>
+            )}
+            <br/>
             <div className="grid grid-cols-1 gap-6 md:grid-cols-1">
                 <section aria-labelledby="register-web-push-heading" className="rounded-card border border-line bg-surface p-4">
                     <div className="flex items-center justify-between gap-6">
@@ -505,3 +590,4 @@ export function OverviewSection({ session, refreshKey }: { readonly session: Ses
         </div>
     );
 }
+
