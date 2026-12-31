@@ -73,7 +73,7 @@ export function OverviewSection({ session, refreshKey }: { readonly session: Ses
 
     return (
         <div>
-            <WebPushSection token={session.token} />
+            <WebPushSection session={session} />
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                 {usage !== undefined && (
                     <>

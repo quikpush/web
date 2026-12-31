@@ -116,7 +116,8 @@ It uses these endpoints:
 | `POST /v1/auth/tokens` | Create an access token |
 | `DELETE /v1/auth/tokens/{token-id}` | Delete an access token |
 | `GET /v1/devices` | List the registered devices, also to exclude one from a message |
-| `PUT /v1/devices` | Register the browser as a device, to receive notifications |
+| `PUT /v1/devices` | Register the browser as a device, to receive notifications. Repeated when the dashboard opens, at most once an hour |
+| `DELETE /v1/devices` | Remove the browser from the devices |
 | `GET /v1/vapid/public-key` | Get the public key that the browser needs to subscribe to notifications |
 | `POST /v1/messages` | Send a message to the devices of the account |
 | `GET /v1/users/me/usage` | Show the limits, and the messages and API calls per hour, day or month |

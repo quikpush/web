@@ -2,14 +2,15 @@
 // This code is licensed under the GNU Affero General Public License v3.0, with additional terms in NOTICE.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { useReducer, useState, type ReactElement } from "react";
+import { useEffect, useReducer, useRef, useState, type ReactElement } from "react";
 import { type ApiFailure } from "../../api/authApi";
 import { Alert, Button, type ButtonVariant } from "../../components";
 import { useStrings } from "../../i18n";
-import { expireSession } from "../../session";
+import { expireSession, type Session } from "../../session";
 import { strings } from "./strings";
 import { getVapidPublicKey } from "./vapidPublicKey";
-import { registerBrowser, showNotification } from "./webPush";
+import { dropPushSubscription, registerBrowser, unregisterBrowser, type WebPushResult } from "./webPush";
+import { clearAllSubscribed, clearSubscribed, isRefreshDue, isSubscribed, saveSubscribed } from "./webPushState";
 
 /** Why the last attempt failed. `browser` means the browser refused, not the API. */
 type WebPushFailure = ApiFailure | { readonly kind: "browser" };
@@ -31,8 +32,20 @@ function failureMessage(failure: WebPushFailure, text: OverviewStrings): string
     }
 }
 
-/** The label and the look of the button for the current notification permission. */
-function buttonFor(text: OverviewStrings): { readonly label: string; readonly variant: ButtonVariant }
+interface ButtonLook
+{
+    readonly label: string;
+    readonly variant: ButtonVariant;
+    readonly hint?: string;
+}
+
+function isPermissionGranted(): boolean
+{
+    return "Notification" in window && Notification.permission === "granted";
+}
+
+/** The label and the look of the button for the current notification permission and subscription. */
+function buttonFor(text: OverviewStrings, subscribed: boolean): ButtonLook
 {
     if (!("Notification" in window))
     {
@@ -42,7 +55,9 @@ function buttonFor(text: OverviewStrings): { readonly label: string; readonly va
     switch (Notification.permission)
     {
         case "granted":
-            return { label: text.webPushEnabled, variant: "ghost" };
+            return subscribed
+                ? { label: text.webPushSubscribed, variant: "ghost", hint: text.webPushUnsubscribeHint }
+                : { label: text.webPushSubscribe, variant: "primary" };
         case "denied":
             return { label: text.webPushBlocked, variant: "ghost" };
         case "default":
@@ -50,22 +65,70 @@ function buttonFor(text: OverviewStrings): { readonly label: string; readonly va
     }
 }
 
-/** @brief A card with the button that turns on the notifications of this browser. */
-export function WebPushSection({ token }: { readonly token: string }): ReactElement
+/** Subscribes the browser and registers it as a device of the account. */
+async function subscribe({ token, userId }: Session): Promise<WebPushResult>
+{
+    const key = await getVapidPublicKey();
+    if (key.kind !== "success")
+    {
+        return key;
+    }
+    const result = await registerBrowser(token, key.vapidPublicKey.public_key);
+    if (result.kind === "success")
+    {
+        saveSubscribed(userId);
+    }
+    return result;
+}
+
+/** Removes the browser from the devices of the account. Other accounts used in this browser stay subscribed. */
+async function unsubscribe({ token, userId }: Session): Promise<WebPushResult>
+{
+    const result = await unregisterBrowser(token);
+    if (result.kind === "success" && clearSubscribed(userId))
+    {
+        await dropPushSubscription();
+    }
+    return result;
+}
+
+type AttemptResult = WebPushResult | WebPushFailure;
+
+/** Runs subscribe or unsubscribe. Never rejects: a refusal of the browser is a `browser` failure. */
+async function attempt(action: (session: Session) => Promise<WebPushResult>, session: Session): Promise<AttemptResult>
+{
+    try
+    {
+        return await action(session);
+    }
+    catch
+    {
+        return { kind: "browser" };
+    }
+}
+
+/**
+ * @brief A card with the button that subscribes this browser to notifications, or unsubscribes it.
+ * When it is first shown, it registers a subscribed browser again if the last time was an hour ago or more.
+ */
+export function WebPushSection({ session }: { readonly session: Session }): ReactElement
 {
     const text = useStrings(strings).overview;
     const [failure, setFailure] = useState<WebPushFailure | null>(null);
+    const [subscribed, setSubscribed] = useState(() => isPermissionGranted() && isSubscribed(session.userId));
+    // Starts busy when the effect below registers the browser again, so that a click cannot race with it.
+    const [busy, setBusy] = useState(() => isPermissionGranted() && isRefreshDue(session.userId));
+    const opened = useRef(false);
     // The permission belongs to the browser and is read at each render, so a change only needs a new render.
     const [, refresh] = useReducer((count: number) => count + 1, 0);
-    const button = buttonFor(text);
+    const button = buttonFor(text, subscribed);
 
-    async function subscribe(): Promise<void>
+    function show(result: AttemptResult, subscribedAfter: boolean): void
     {
-        const key = await getVapidPublicKey();
-        const result = key.kind === "success" ? await registerBrowser(token, key.vapidPublicKey.public_key) : key;
         switch (result.kind)
         {
             case "success":
+                setSubscribed(subscribedAfter);
                 break;
             case "unauthorized":
                 expireSession();
@@ -73,32 +136,57 @@ export function WebPushSection({ token }: { readonly token: string }): ReactElem
             case "unavailable":
             case "rejected":
             case "unexpected":
+            case "browser":
                 setFailure(result);
                 break;
         }
     }
 
-    async function enable(): Promise<void>
+    useEffect(() =>
+    {
+        // Once per page, also when StrictMode runs the effect twice.
+        if (opened.current)
+        {
+            return;
+        }
+        opened.current = true;
+
+        if (!isPermissionGranted())
+        {
+            // Browsers drop the push subscription with the permission.
+            clearAllSubscribed();
+        }
+        else if (isRefreshDue(session.userId))
+        {
+            void attempt(subscribe, session).then((result) =>
+            {
+                show(result, true);
+                setBusy(false);
+            });
+        }
+    });
+
+    async function handleClick(): Promise<void>
     {
         setFailure(null);
-        if (("Notification" in window) && Notification.permission === "default")
+        setBusy(true);
+        if (subscribed && isPermissionGranted())
         {
-            await Notification.requestPermission();
+            show(await attempt(unsubscribe, session), false);
         }
-        refresh();
-
-        if (("Notification" in window) && Notification.permission === "granted")
+        else
         {
-            try
+            if ("Notification" in window && Notification.permission === "default")
             {
-                await showNotification("Hello there");
-                await subscribe();
+                await Notification.requestPermission();
             }
-            catch
+            refresh();
+            if (isPermissionGranted())
             {
-                setFailure({ kind: "browser" });
+                show(await attempt(subscribe, session), true);
             }
         }
+        setBusy(false);
     }
 
     return (
@@ -116,9 +204,11 @@ export function WebPushSection({ token }: { readonly token: string }): ReactElem
                         variant={button.variant}
                         className="shrink-0"
                         color="green"
+                        title={button.hint}
+                        disabled={busy}
                         onClick={() =>
                         {
-                            void enable();
+                            void handleClick();
                         }}
                     >
                         {button.label}
