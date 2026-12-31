@@ -45,11 +45,18 @@ function renderOverview(language: Language = "en"): void
 const MESSAGES_CHART = /chart of the messages/;
 const CALLS_CHART = /chart of the API calls/;
 
-/** The rows of the table under a chart, with its header. It is in a closed details element, so it is hidden. */
-function tableRows(section = "Messages over time"): readonly HTMLElement[]
+const MESSAGES_CARD = "Messages over time";
+const CALLS_CARD = "API calls over time";
+
+function cardOf(name: string): HTMLElement
 {
-    const region = screen.getByRole("region", { name: section, hidden: true });
-    return within(within(region).getByRole("table", { hidden: true })).getAllByRole("row", { hidden: true });
+    return screen.getByRole("region", { name, hidden: true });
+}
+
+/** The rows of the table under a chart, with its header. It is in a closed details element, so it is hidden. */
+function tableRows(card = MESSAGES_CARD): readonly HTMLElement[]
+{
+    return within(within(cardOf(card)).getByRole("table", { hidden: true })).getAllByRole("row", { hidden: true });
 }
 
 describe("getUsage", () =>
@@ -82,7 +89,7 @@ describe("OverviewSection", () =>
         expect(requestedPeriods(api)).toEqual(["day"]);
     });
 
-    it("keeps the API calls closed until asked, with their own chart", async () =>
+    it("keeps the API calls closed until asked, with a chart that shares its period", async () =>
     {
         const row = { ...ROW, calls: 3 };
         const api = answerInOrder(jsonResponse(200, usageBody("day", { usage: [row, { ...row, route: "GET /v1/devices", messages: 0 }] })), jsonResponse(200, usageBody("month")));
@@ -97,11 +104,16 @@ describe("OverviewSection", () =>
         expect(screen.getByRole("img", { name: CALLS_CHART })).toHaveAccessibleName(/Total: 6\./);
         expect(screen.getByRole("img", { name: MESSAGES_CHART })).toHaveAccessibleName(/Total: 7\./);
 
-        await userEvent.click(screen.getByRole("button", { name: "Per month" }));
+        await userEvent.click(within(cardOf(CALLS_CARD)).getByRole("button", { name: "Per month" }));
         await waitFor(() =>
         {
-            expect(tableRows("API calls over time")).toHaveLength(14);
+            expect(tableRows(CALLS_CARD)).toHaveLength(14);
         });
+        expect(tableRows()).toHaveLength(14);
+        for (const card of [MESSAGES_CARD, CALLS_CARD])
+        {
+            expect(within(cardOf(card)).getByRole("button", { name: "Per month" })).toHaveAttribute("aria-pressed", "true");
+        }
         expect(details).toHaveAttribute("open");
         expect(requestedPeriods(api)).toEqual(["day", "month"]);
     });
@@ -129,14 +141,14 @@ describe("OverviewSection", () =>
         renderOverview();
         await screen.findByRole("img", { name: MESSAGES_CHART });
 
-        await userEvent.click(screen.getByRole("button", { name: "Per day" }));
-        await userEvent.click(screen.getByRole("button", { name: "Per month" }));
+        await userEvent.click(within(cardOf(MESSAGES_CARD)).getByRole("button", { name: "Per day" }));
+        await userEvent.click(within(cardOf(MESSAGES_CARD)).getByRole("button", { name: "Per month" }));
 
         await waitFor(() =>
         {
             expect(tableRows()).toHaveLength(14);
         });
-        expect(screen.getByRole("button", { name: "Per month" })).toHaveAttribute("aria-pressed", "true");
+        expect(within(cardOf(MESSAGES_CARD)).getByRole("button", { name: "Per month" })).toHaveAttribute("aria-pressed", "true");
         expect(requestedPeriods(api)).toEqual(["day", "month"]);
     });
 
@@ -147,8 +159,8 @@ describe("OverviewSection", () =>
         renderOverview();
         await screen.findByRole("img", { name: MESSAGES_CHART });
 
-        await userEvent.click(screen.getByRole("button", { name: "Per hour" }));
-        await userEvent.click(screen.getByRole("button", { name: "Per month" }));
+        await userEvent.click(within(cardOf(MESSAGES_CARD)).getByRole("button", { name: "Per hour" }));
+        await userEvent.click(within(cardOf(MESSAGES_CARD)).getByRole("button", { name: "Per month" }));
         await waitFor(() =>
         {
             expect(tableRows()).toHaveLength(14);
@@ -170,10 +182,11 @@ describe("OverviewSection", () =>
         renderOverview();
         await screen.findByRole("img", { name: MESSAGES_CHART });
 
-        await userEvent.click(screen.getByRole("button", { name: "Per hour" }));
-        expect(await screen.findByRole("alert")).toHaveTextContent("Too many requests.");
+        await userEvent.click(within(cardOf(MESSAGES_CARD)).getByRole("button", { name: "Per hour" }));
+        expect(await within(cardOf(MESSAGES_CARD)).findByRole("alert")).toHaveTextContent("Too many requests.");
+        expect(within(cardOf(CALLS_CARD)).getByRole("alert")).toHaveTextContent("Too many requests.");
         expect(screen.getByText("40 / 5,000")).toBeInTheDocument();
-        await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+        await userEvent.click(within(cardOf(MESSAGES_CARD)).getByRole("button", { name: "Try again" }));
 
         await waitFor(() =>
         {

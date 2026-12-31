@@ -12,7 +12,7 @@ import { DOC_PATHS } from "../../navigation";
 import { strings } from "./strings";
 import { DATE_LOCALES } from "./tokenExpiration";
 import { UsageChart } from "./UsageChart";
-import { bucketsOf } from "./usageBuckets";
+import { bucketsOf, type UsageMetric } from "./usageBuckets";
 import { Info } from "lucide-react";
 
 /** The last second a Date can hold. */
@@ -190,9 +190,56 @@ interface LoadedUsage
     readonly receivedAt: number;
 }
 
+interface UsageCardProps
+{
+    readonly metric: UsageMetric;
+    readonly headingId: string;
+    readonly heading: string;
+    readonly period: TimePeriod;
+    readonly loading: boolean;
+    readonly failure: ApiFailure | null;
+    readonly loaded: LoadedUsage | null;
+    readonly onPeriodChange: (period: TimePeriod) => void;
+    readonly onRetry: () => void;
+}
+
+/** A card with the period buttons and the chart of the messages or the API calls. */
+function UsageCard({ metric, headingId, heading, period, loading, failure, loaded, onPeriodChange, onRetry }: UsageCardProps): ReactElement
+{
+    const text = useStrings(strings).overview;
+
+    return (
+        <section aria-labelledby={headingId} aria-busy={loading} className="rounded-card border border-line bg-surface p-6 md:col-span-2">
+            <div className="mb-16 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h2 id={headingId} className="text-lg font-semibold">{heading}</h2>
+                    <p className="text-sm text-ink-dim">{text.ranges[period]}</p>
+                </div>
+                <TimePeriodSwitcher label={text.periodLabel} names={text.periods} value={period} onChange={onPeriodChange} />
+            </div>
+            {failure !== null && (
+                <Alert variant="error">
+                    <p>{failure.kind === "rejected" && failure.status === 429 ? text.tooManyCalls : text.failed}</p>
+                    <Button variant="secondary" size="sm" className="mt-3" onClick={onRetry}>{text.retry}</Button>
+                </Alert>
+            )}
+            {failure === null && loaded === null && <LoadingIndicator className="h-48 justify-center" />}
+            {failure === null && loaded !== null && (
+                <div className={classNames("transition-opacity", loading && "opacity-50")}>
+                    <UsageChart
+                        buckets={bucketsOf(loaded.usage.usage, metric, loaded.usage.granularity, loaded.receivedAt)}
+                        metric={metric}
+                        period={loaded.usage.granularity}
+                    />
+                </div>
+            )}
+        </section>
+    );
+}
+
 /**
  * @brief Shows the usage of the account against its limits, and charts of its messages and API calls per hour, day or month.
- * Both charts show the same period. The API calls are in a part that is closed at first.
+ * Both charts share the period: the buttons of one also change the other. The API calls are in a part that is closed at first.
  */
 export function OverviewSection({ session, refreshKey }: { readonly session: Session, readonly refreshKey: number } ): ReactElement
 {
@@ -243,6 +290,18 @@ export function OverviewSection({ session, refreshKey }: { readonly session: Ses
         setFailure(null);
     }
 
+    function changePeriod(next: TimePeriod): void
+    {
+        startLoading();
+        setPeriod(next);
+    }
+
+    function retry(): void
+    {
+        startLoading();
+        setAttempt(attempt + 1);
+    }
+
     const numbers = new Intl.NumberFormat(DATE_LOCALES[language]);
 
     function formatLimit(limit: number | null): string
@@ -265,51 +324,17 @@ export function OverviewSection({ session, refreshKey }: { readonly session: Ses
                         </section>
                     </>
                 )}
-                <section aria-labelledby="activity-heading" aria-busy={loading} className="rounded-card border border-line bg-surface p-6 md:col-span-2">
-                    <div className="mb-16 flex flex-wrap items-center justify-between gap-4">
-                        <div>
-                            <h2 id="activity-heading" className="text-lg font-semibold">{text.overview.activity}</h2>
-                            <p className="text-sm text-ink-dim">{text.overview.ranges[period]}</p>
-                        </div>
-                        <TimePeriodSwitcher
-                            label={text.overview.periodLabel}
-                            names={text.overview.periods}
-                            value={period}
-                            onChange={(next) =>
-                            {
-                                startLoading();
-                                setPeriod(next);
-                            }}
-                        />
-                    </div>
-                    {failure !== null && (
-                        <Alert variant="error">
-                            <p>{failure.kind === "rejected" && failure.status === 429 ? text.overview.tooManyCalls : text.overview.failed}</p>
-                            <Button
-                                variant="secondary"
-                                size="sm"
-                                className="mt-3"
-                                onClick={() =>
-                                {
-                                    startLoading();
-                                    setAttempt(attempt + 1);
-                                }}
-                            >
-                                {text.overview.retry}
-                            </Button>
-                        </Alert>
-                    )}
-                    {failure === null && loaded === null && <LoadingIndicator className="h-48 justify-center" />}
-                    {failure === null && loaded !== null && (
-                        <div className={classNames("transition-opacity", loading && "opacity-50")}>
-                            <UsageChart
-                                buckets={bucketsOf(loaded.usage.usage, "messages", loaded.usage.granularity, loaded.receivedAt)}
-                                metric="messages"
-                                period={loaded.usage.granularity}
-                            />
-                        </div>
-                    )}
-                </section>
+                <UsageCard
+                    metric="messages"
+                    headingId="activity-heading"
+                    heading={text.overview.activity}
+                    period={period}
+                    loading={loading}
+                    failure={failure}
+                    loaded={loaded}
+                    onPeriodChange={changePeriod}
+                    onRetry={retry}
+                />
             </div>
             {loaded !== null && (
                 <details className="mt-6">
@@ -329,19 +354,17 @@ export function OverviewSection({ session, refreshKey }: { readonly session: Ses
                                 </span>
                             </div>
                         </section>
-                        <section aria-labelledby="api-calls-activity-heading" aria-busy={loading} className="rounded-card border border-line bg-surface p-6 md:col-span-2">
-                            <div className="mb-16">
-                                <h2 id="api-calls-activity-heading" className="text-lg font-semibold">{text.overview.apiCallsActivity}</h2>
-                                <p className="text-sm text-ink-dim">{text.overview.ranges[loaded.usage.granularity]}</p>
-                            </div>
-                            <div className={classNames("transition-opacity", loading && "opacity-50")}>
-                                <UsageChart
-                                    buckets={bucketsOf(loaded.usage.usage, "calls", loaded.usage.granularity, loaded.receivedAt)}
-                                    metric="calls"
-                                    period={loaded.usage.granularity}
-                                />
-                            </div>
-                        </section>
+                        <UsageCard
+                            metric="calls"
+                            headingId="api-calls-activity-heading"
+                            heading={text.overview.apiCallsActivity}
+                            period={period}
+                            loading={loading}
+                            failure={failure}
+                            loaded={loaded}
+                            onPeriodChange={changePeriod}
+                            onRetry={retry}
+                        />
                     </div>
                 </details>
             )}
