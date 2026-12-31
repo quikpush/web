@@ -6,8 +6,8 @@ import { type ReactElement } from "react";
 import { type ApiFailure } from "../../api/authApi";
 import { Alert, Button, LoadingIndicator, TimePeriodSwitcher, classNames, type TimePeriod } from "../../components";
 import { useStrings } from "../../i18n";
-import { type LoadedUsage } from "./OverviewSection";
 import { strings } from "./strings";
+import { type LoadedUsage } from "./usage";
 import { UsageChart } from "./UsageChart";
 import { bucketsOf, type UsageMetric } from "./usageBuckets";
 

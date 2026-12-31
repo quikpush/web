@@ -4,11 +4,12 @@
 
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi, type Mock } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { type TimePeriod } from "../../components";
 import { type Language } from "../../i18n";
 import { TEST_TOKEN, TEST_USERID, TEST_USERNAME, deferred, jsonResponse, mockApi, renderPage, spyOnNavigation } from "../auth/testHelpers";
-import { OverviewSection, getUsage } from "./OverviewSection";
+import { OverviewSection } from "./OverviewSection";
+import { getUsage } from "./usage";
 
 const ROW = { start: Math.floor(Date.now() / 1000), credential: "session", route: "POST /v1/messages", calls: 1, messages: 7 };
 
@@ -216,5 +217,118 @@ describe("OverviewSection", () =>
 
         expect(await screen.findByText("Aucun message pendant cette période.")).toBeInTheDocument();
         expect(screen.getByText("Aucun appel d'API pendant cette période.")).toBeInTheDocument();
+    });
+});
+
+describe("The web push button", () =>
+{
+    const SUBSCRIPTION = { endpoint: "https://push.example/1" };
+    const KEY_ROUTE = "GET /v1/vapid/public-key";
+    const USAGE_ROUTE = "GET /v1/users/me/usage";
+
+    const subscribe = vi.fn(() => Promise.resolve(SUBSCRIPTION));
+    const register = vi.fn(() => Promise.resolve());
+    const requestPermission = vi.fn<() => Promise<void>>();
+    const shown = vi.fn();
+
+    function stubNotification(permission: NotificationPermission, afterRequest: NotificationPermission = permission): void
+    {
+        class FakeNotification
+        {
+            static permission = permission;
+            static readonly requestPermission = requestPermission;
+            readonly title: string;
+
+            constructor(title: string)
+            {
+                this.title = title;
+                shown(title);
+            }
+        }
+        requestPermission.mockImplementation(() =>
+        {
+            FakeNotification.permission = afterRequest;
+            return Promise.resolve();
+        });
+        vi.stubGlobal("Notification", FakeNotification);
+    }
+
+    beforeEach(() =>
+    {
+        vi.clearAllMocks();
+        Object.defineProperty(navigator, "serviceWorker", {
+            configurable: true,
+            value: { controller: null, register, ready: Promise.resolve({ pushManager: { subscribe } }) },
+        });
+    });
+
+    afterEach(() =>
+    {
+        Reflect.deleteProperty(navigator, "serviceWorker");
+        vi.unstubAllGlobals();
+    });
+
+    it.each([
+        ["default", "Enable"],
+        ["granted", "Enabled"],
+        ["denied", "Blocked"],
+    ] as const)("shows the permission %s as %s", async (permission, label) =>
+    {
+        stubNotification(permission);
+        mockApi({ [USAGE_ROUTE]: jsonResponse(200, usageBody("day")) });
+        renderOverview();
+
+        expect(await screen.findByRole("button", { name: label })).toBeInTheDocument();
+    });
+
+    it("asks for the permission, then registers the browser as a device", async () =>
+    {
+        stubNotification("default", "granted");
+        const fake = mockApi({
+            [USAGE_ROUTE]: jsonResponse(200, usageBody("day")),
+            [KEY_ROUTE]: jsonResponse(200, { public_key: "test-key" }),
+            "PUT /v1/devices": jsonResponse(200, {}),
+        });
+        renderOverview();
+        await userEvent.click(screen.getByRole("button", { name: "Enable" }));
+
+        expect(await screen.findByRole("button", { name: "Enabled" })).toBeInTheDocument();
+        await waitFor(() =>
+        {
+            expect(fake.mock.calls.some(([, init]) => init?.method === "PUT")).toBe(true);
+        });
+        expect(requestPermission).toHaveBeenCalledOnce();
+        expect(shown).toHaveBeenCalledOnce();
+        expect(register).toHaveBeenCalledWith("/sw.js");
+        expect(subscribe).toHaveBeenCalledWith({ userVisibleOnly: true, applicationServerKey: "test-key" });
+        const body = fake.mock.calls.find(([, init]) => init?.method === "PUT")?.[1]?.body;
+        expect(JSON.parse(typeof body === "string" ? body : "")).toMatchObject({ extra: SUBSCRIPTION });
+    });
+
+    it("does not subscribe when the permission is denied", async () =>
+    {
+        stubNotification("default", "denied");
+        mockApi({ [USAGE_ROUTE]: jsonResponse(200, usageBody("day")) });
+        renderOverview();
+        await userEvent.click(screen.getByRole("button", { name: "Enable" }));
+
+        expect(await screen.findByRole("button", { name: "Blocked" })).toBeInTheDocument();
+        expect(shown).not.toHaveBeenCalled();
+        expect(register).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        [429, "Too many requests."],
+        [400, "The call to the API endpoint was rejected."],
+        [500, "API endpoint is not currently available."],
+    ])("shows an error when the public key answers %i", async (status, message) =>
+    {
+        stubNotification("granted");
+        mockApi({ [USAGE_ROUTE]: jsonResponse(200, usageBody("day")), [KEY_ROUTE]: jsonResponse(status, {}) });
+        renderOverview();
+        await userEvent.click(screen.getByRole("button", { name: "Enabled" }));
+
+        expect(await screen.findByRole("alert")).toHaveTextContent(message);
+        expect(register).not.toHaveBeenCalled();
     });
 });
