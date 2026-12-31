@@ -191,7 +191,8 @@ interface LoadedUsage
 }
 
 /**
- * @brief Shows the usage of the account against its limits, and a chart of its messages per hour, day or month.
+ * @brief Shows the usage of the account against its limits, and charts of its messages and API calls per hour, day or month.
+ * Both charts show the same period. The API calls are in a part that is closed at first.
  */
 export function OverviewSection({ session, refreshKey }: { readonly session: Session, readonly refreshKey: number } ): ReactElement
 {
@@ -262,10 +263,9 @@ export function OverviewSection({ session, refreshKey }: { readonly session: Ses
                             <p className="text-2xl font-semibold">{numbers.format(loaded.usage.currentUsage.messagesThisMonth)} / {formatLimit(loaded.usage.limits.messagesPerMonth)}</p>
                             <h2 id="messages-month-heading">{text.overview.messagesMonth}</h2>
                         </section>
-                        
                     </>
                 )}
-                <section aria-labelledby="activity-heading" aria-busy={loading} className="rounded-card border border-line bg-surface p-6 md:col-span-3">
+                <section aria-labelledby="activity-heading" aria-busy={loading} className="rounded-card border border-line bg-surface p-6 md:col-span-2">
                     <div className="mb-16 flex flex-wrap items-center justify-between gap-4">
                         <div>
                             <h2 id="activity-heading" className="text-lg font-semibold">{text.overview.activity}</h2>
@@ -303,81 +303,48 @@ export function OverviewSection({ session, refreshKey }: { readonly session: Ses
                     {failure === null && loaded !== null && (
                         <div className={classNames("transition-opacity", loading && "opacity-50")}>
                             <UsageChart
-                                buckets={bucketsOf(loaded.usage.usage, loaded.usage.granularity, loaded.receivedAt)}
+                                buckets={bucketsOf(loaded.usage.usage, "messages", loaded.usage.granularity, loaded.receivedAt)}
+                                metric="messages"
                                 period={loaded.usage.granularity}
                             />
                         </div>
                     )}
                 </section>
             </div>
-            <br/>
             {loaded !== null && (
-            <details className="mt-4 text-sm text-ink-muted">
-                <summary className="w-fit text-2xl font-semibold cursor-pointer hover:text-ink">{text.overview.apiCalls}</summary>
-                <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                    <section></section>
-                    <section aria-labelledby="api-calls-month-heading" className="rounded-card border border-line bg-surface p-6">
-                        <p className="text-2xl font-semibold">{numbers.format(loaded.usage.currentUsage.callsThisMonth)} / {formatLimit(loaded.usage.limits.callsPerMonth)}</p>
-                        <div className="flex items-center gap-1">
-                            <h2 id="api-calls-month-heading">{text.overview.apiCallsMonth}</h2>
-                            <span className="group relative inline-flex">
-                                <a href={DOC_PATHS.apiCallLimits} aria-label={text.overview.apiCallsInfo} className="text-gray-500 hover:text-gray-700">
-                                    <Info className="h-4 w-4" aria-hidden="true" />
-                                </a>
-                                <span aria-hidden="true" className="pointer-events-none absolute bottom-full left-1/2 mb-2 w-max max-w-xs -translate-x-1/2 rounded bg-gray-900 px-2 py-1 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
-                                    {text.overview.apiCallsInfo}
+                <details className="mt-6">
+                    <summary className="w-fit cursor-pointer text-2xl font-semibold text-ink-muted hover:text-ink">{text.overview.apiCalls}</summary>
+                    <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
+                        <section aria-labelledby="api-calls-month-heading" className="rounded-card border border-line bg-surface p-6 md:col-start-2">
+                            <p className="text-2xl font-semibold">{numbers.format(loaded.usage.currentUsage.callsThisMonth)} / {formatLimit(loaded.usage.limits.callsPerMonth)}</p>
+                            <div className="flex items-center gap-1">
+                                <h2 id="api-calls-month-heading">{text.overview.apiCallsMonth}</h2>
+                                <span className="group relative inline-flex">
+                                    <a href={DOC_PATHS.apiCallLimits} aria-label={text.overview.apiCallsInfo} className="text-gray-500 hover:text-gray-700">
+                                        <Info className="h-4 w-4" aria-hidden="true" />
+                                    </a>
+                                    <span aria-hidden="true" className="pointer-events-none absolute bottom-full left-1/2 mb-2 w-max max-w-xs -translate-x-1/2 rounded bg-gray-900 px-2 py-1 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                                        {text.overview.apiCallsInfo}
+                                    </span>
                                 </span>
-                            </span>
-                        </div>
-                    </section>
-
-                    {/* ADD HERE */}
-                    <section aria-labelledby="activity-heading" aria-busy={loading} className="rounded-card border border-line bg-surface p-6 md:col-span-3">
-                        <div className="mb-16 flex flex-wrap items-center justify-between gap-4">
-                            <div>
-                                <h2 id="activity-heading" className="text-lg font-semibold">{text.overview.activity}</h2>
-                                <p className="text-sm text-ink-dim">{text.overview.ranges[period]}</p>
                             </div>
-                            <TimePeriodSwitcher
-                                label={text.overview.periodLabel}
-                                names={text.overview.periods}
-                                value={period}
-                                onChange={(next) =>
-                                {
-                                    startLoading();
-                                    setPeriod(next);
-                                }}
-                            />
-                        </div>
-                        {failure !== null && (
-                            <Alert variant="error">
-                                <p>{failure.kind === "rejected" && failure.status === 429 ? text.overview.tooManyCalls : text.overview.failed}</p>
-                                <Button
-                                    variant="secondary"
-                                    size="sm"
-                                    className="mt-3"
-                                    onClick={() =>
-                                    {
-                                        startLoading();
-                                        setAttempt(attempt + 1);
-                                    }}
-                                >
-                                    {text.overview.retry}
-                                </Button>
-                            </Alert>
-                        )}
-                        {failure === null && loaded === null && <LoadingIndicator className="h-48 justify-center" />}
-                        {failure === null && loaded !== null && (
+                        </section>
+                        <section aria-labelledby="api-calls-activity-heading" aria-busy={loading} className="rounded-card border border-line bg-surface p-6 md:col-span-2">
+                            <div className="mb-16">
+                                <h2 id="api-calls-activity-heading" className="text-lg font-semibold">{text.overview.apiCallsActivity}</h2>
+                                <p className="text-sm text-ink-dim">{text.overview.ranges[loaded.usage.granularity]}</p>
+                            </div>
                             <div className={classNames("transition-opacity", loading && "opacity-50")}>
                                 <UsageChart
-                                    buckets={bucketsOf(loaded.usage.usage, loaded.usage.granularity, loaded.receivedAt)}
+                                    buckets={bucketsOf(loaded.usage.usage, "calls", loaded.usage.granularity, loaded.receivedAt)}
+                                    metric="calls"
                                     period={loaded.usage.granularity}
                                 />
                             </div>
-                        )}
-                    </section>
-                </div>
-            </details>)}
+                        </section>
+                    </div>
+                </details>
+            )}
         </div>
     );
 }

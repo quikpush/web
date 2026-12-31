@@ -42,10 +42,14 @@ function renderOverview(language: Language = "en"): void
     renderPage(<OverviewSection session={{ username: TEST_USERNAME, token: TEST_TOKEN, userId: TEST_USERID, signedInAt: Date.now() }} refreshKey={0} />, language);
 }
 
-/** The rows of the table under the chart, with its header. It is in a closed details element, so it is hidden. */
-function tableRows(): readonly HTMLElement[]
+const MESSAGES_CHART = /chart of the messages/;
+const CALLS_CHART = /chart of the API calls/;
+
+/** The rows of the table under a chart, with its header. It is in a closed details element, so it is hidden. */
+function tableRows(section = "Messages over time"): readonly HTMLElement[]
 {
-    return within(screen.getByRole("table", { hidden: true })).getAllByRole("row", { hidden: true });
+    const region = screen.getByRole("region", { name: section, hidden: true });
+    return within(within(region).getByRole("table", { hidden: true })).getAllByRole("row", { hidden: true });
 }
 
 describe("getUsage", () =>
@@ -78,6 +82,30 @@ describe("OverviewSection", () =>
         expect(requestedPeriods(api)).toEqual(["day"]);
     });
 
+    it("keeps the API calls closed until asked, with their own chart", async () =>
+    {
+        const row = { ...ROW, calls: 3 };
+        const api = answerInOrder(jsonResponse(200, usageBody("day", { usage: [row, { ...row, route: "GET /v1/devices", messages: 0 }] })), jsonResponse(200, usageBody("month")));
+        renderOverview();
+        const summary = await screen.findByText("API calls", { selector: "summary" });
+        const details = summary.closest("details");
+
+        expect(details).not.toHaveAttribute("open");
+        await userEvent.click(summary);
+        expect(details).toHaveAttribute("open");
+        expect(screen.getByText("1,200 / 100,000")).toBeInTheDocument();
+        expect(screen.getByRole("img", { name: CALLS_CHART })).toHaveAccessibleName(/Total: 6\./);
+        expect(screen.getByRole("img", { name: MESSAGES_CHART })).toHaveAccessibleName(/Total: 7\./);
+
+        await userEvent.click(screen.getByRole("button", { name: "Per month" }));
+        await waitFor(() =>
+        {
+            expect(tableRows("API calls over time")).toHaveLength(14);
+        });
+        expect(details).toHaveAttribute("open");
+        expect(requestedPeriods(api)).toEqual(["day", "month"]);
+    });
+
     it("links the API calls card to its documentation", async () =>
     {
         answerInOrder(jsonResponse(200, usageBody("day")));
@@ -99,7 +127,7 @@ describe("OverviewSection", () =>
     {
         const api = answerInOrder(jsonResponse(200, usageBody("day")), jsonResponse(200, usageBody("month")));
         renderOverview();
-        await screen.findByRole("img");
+        await screen.findByRole("img", { name: MESSAGES_CHART });
 
         await userEvent.click(screen.getByRole("button", { name: "Per day" }));
         await userEvent.click(screen.getByRole("button", { name: "Per month" }));
@@ -117,7 +145,7 @@ describe("OverviewSection", () =>
         const late = deferred<Response>();
         answerInOrder(jsonResponse(200, usageBody("day")), late.promise, jsonResponse(200, usageBody("month")));
         renderOverview();
-        await screen.findByRole("img");
+        await screen.findByRole("img", { name: MESSAGES_CHART });
 
         await userEvent.click(screen.getByRole("button", { name: "Per hour" }));
         await userEvent.click(screen.getByRole("button", { name: "Per month" }));
@@ -140,7 +168,7 @@ describe("OverviewSection", () =>
             jsonResponse(200, usageBody("hour")),
         );
         renderOverview();
-        await screen.findByRole("img");
+        await screen.findByRole("img", { name: MESSAGES_CHART });
 
         await userEvent.click(screen.getByRole("button", { name: "Per hour" }));
         expect(await screen.findByRole("alert")).toHaveTextContent("Too many requests.");
@@ -168,11 +196,12 @@ describe("OverviewSection", () =>
         });
     });
 
-    it("says in French that there are no messages", async () =>
+    it("says in French that there are no messages and no API calls", async () =>
     {
         answerInOrder(jsonResponse(200, usageBody("day", { usage: [] })));
         renderOverview("fr");
 
         expect(await screen.findByText("Aucun message pendant cette période.")).toBeInTheDocument();
+        expect(screen.getByText("Aucun appel d'API pendant cette période.")).toBeInTheDocument();
     });
 });
