@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactElement } from "react";
 import { expireSession, type Session } from "../../session";
 import { isSuccessStatus, send } from "../../api/send";
 import { failureOf, type ApiFailure, type Unauthorized } from "../../api/authApi";
-import { Alert, Button, LoadingIndicator, TimePeriodSwitcher, classNames, type TimePeriod } from "../../components";
+import { Alert, Button, LoadingIndicator, TimePeriodSwitcher, classNames, type ButtonVariant, type TimePeriod } from "../../components";
 import { useLanguage, useStrings } from "../../i18n";
 import { DOC_PATHS } from "../../navigation";
 import { strings } from "./strings";
@@ -237,6 +237,32 @@ function UsageCard({ metric, headingId, heading, period, loading, failure, loade
     );
 }
 
+async function showNotification(title: string, options = {}) 
+{
+    if (!("Notification" in window)) 
+    {
+        return;
+    }
+    if (Notification.permission !== "granted")
+    {
+        return;
+    }
+
+    // Only use SW if one is already active — don't hang waiting
+    const swReg = navigator.serviceWorker?.controller
+        ? await navigator.serviceWorker.getRegistration()
+        : null;
+
+    if (swReg) 
+    {
+        await swReg.showNotification(title, options);
+    } 
+    else 
+    {
+        new Notification(title, options);
+    }
+}
+
 /**
  * @brief Shows the usage of the account against its limits, and charts of its messages and API calls per hour, day or month.
  * Both charts share the period: the buttons of one also change the other. The API calls are in a part that is closed at first.
@@ -250,6 +276,8 @@ export function OverviewSection({ session, refreshKey }: { readonly session: Ses
     const [loading, setLoading] = useState(true);
     const [failure, setFailure] = useState<ApiFailure | null>(null);
     const [loaded, setLoaded] = useState<LoadedUsage | null>(null);
+    const [buttonStyle, setButtonStyle] = useState<ButtonVariant>("primary");
+    const [registerButtonText, setRegisterButtonText] = useState(text.overview.webPushEnable);
 
     useEffect(() =>
     {
@@ -309,8 +337,114 @@ export function OverviewSection({ session, refreshKey }: { readonly session: Ses
         return limit === null ? text.overview.unlimited : numbers.format(limit);
     }
 
+    let localRegisterButtonText = registerButtonText;
+    let localButtonStyle = buttonStyle;
+
+    function configureButton(immediate: boolean)
+    {
+        if (!("Notification" in window)) 
+        {
+            // Check if the browser supports notifications
+            alert("This browser does not support desktop notification");
+
+            if (immediate)
+            {
+                localRegisterButtonText = text.overview.webPushUnavailable;
+                localButtonStyle = "ghost";
+            }
+            else
+            {
+                setRegisterButtonText(text.overview.webPushUnavailable);
+                setButtonStyle("ghost");
+            }
+        } 
+        else if (Notification.permission === "granted") 
+        {
+            if (immediate)
+            {
+                localRegisterButtonText = text.overview.webPushEnabled;
+                localButtonStyle = "ghost";
+            }
+            else
+            {
+                setRegisterButtonText(text.overview.webPushEnabled);
+                setButtonStyle("ghost");
+            }
+        }
+        else if (Notification.permission === "denied") 
+        {
+            if (immediate)
+            {
+                localRegisterButtonText = text.overview.webPushBlocked;
+                localButtonStyle = "ghost";
+            }
+            else
+            {
+                setRegisterButtonText(text.overview.webPushBlocked);
+                setButtonStyle("ghost");
+            }
+        }
+        else if (Notification.permission === "default")
+        {
+            if (immediate)
+            {
+                localRegisterButtonText = text.overview.webPushEnable;
+                localButtonStyle = "primary";
+            }
+            else
+            {
+                setRegisterButtonText(text.overview.webPushEnable);
+                setButtonStyle("primary");
+            }
+        }
+    }
+
+    async function onHandleWebPushClick() : Promise<void>
+    {
+        if (!("Notification" in window)) 
+        {
+            //Do nothing
+        } 
+        else if (Notification.permission === "granted") 
+        {
+            //Do nothing
+        } 
+        else if (Notification.permission !== "denied") 
+        {
+            await Notification.requestPermission();
+        }
+
+        configureButton(false);
+
+        if (("Notification" in window) && Notification.permission === "granted") 
+        {
+            await showNotification("Hello there");
+        }
+    }
+
+    configureButton(true);
+
     return (
         <div>
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-1">
+                <section aria-labelledby="register-web-push-heading" className="rounded-card border border-line bg-surface p-4">
+                    <div className="flex items-center justify-between gap-6">
+                        <h2 id="register-web-push-heading">{text.overview.registerWebPushHeading}</h2>
+                        <Button 
+                            variant={localButtonStyle} 
+                            className="shrink-0"
+                            color="green"
+                            onClick={() =>
+                            {
+                                onHandleWebPushClick();
+                            }}
+                        >
+                            {localRegisterButtonText}
+                        </Button>
+                    </div>
+                </section>
+            </div>
+            <br/>
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                 {loaded !== null && (
                     <>

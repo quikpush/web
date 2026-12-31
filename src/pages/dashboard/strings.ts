@@ -176,6 +176,11 @@ export const strings = defineStrings(
             apiCallsActivity: "API calls over time",
             apiCallsMonth: "API calls this month",
             apiCallsInfo: "API call limits are not currently enforced. Click for more details.",
+            registerWebPushHeading: "Register for push notifications",
+            webPushEnable: "Enable",
+            webPushEnabled: "Enabled",
+            webPushBlocked: "Blocked",
+            webPushUnavailable: "Unavailable",
         },
     },
     {
@@ -348,6 +353,11 @@ export const strings = defineStrings(
             apiCallsActivity: "Appels d'API au fil du temps",
             apiCallsMonth: "Appels d'API ce mois-ci",
             apiCallsInfo: "Les limites d'appels d'API ne sont pas appliquées pour le moment. Cliquez pour plus de détails.",
+            registerWebPushHeading: "S'inscrire aux notifications push",
+            webPushEnable: "Activer",
+            webPushEnabled: "Désactiver",
+            webPushBlocked: "Interdit",
+            webPushUnavailable: "Pas disponible",
         },
     },
 );
