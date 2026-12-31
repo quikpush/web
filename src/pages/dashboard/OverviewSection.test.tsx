@@ -331,4 +331,61 @@ describe("The web push button", () =>
         expect(await screen.findByRole("alert")).toHaveTextContent(message);
         expect(register).not.toHaveBeenCalled();
     });
+
+    it("shows an error when the device cannot be registered, and removes it when the next attempt succeeds", async () =>
+    {
+        stubNotification("granted");
+        const routes = { [USAGE_ROUTE]: jsonResponse(200, usageBody("day")), [KEY_ROUTE]: jsonResponse(200, { public_key: "test-key" }) };
+        mockApi({ ...routes, "PUT /v1/devices": jsonResponse(400) });
+        renderOverview();
+        await userEvent.click(screen.getByRole("button", { name: "Enabled" }));
+        expect(await screen.findByRole("alert")).toHaveTextContent("The call to the API endpoint was rejected.");
+
+        const fake = mockApi({ ...routes, "PUT /v1/devices": jsonResponse(200) });
+        await userEvent.click(screen.getByRole("button", { name: "Enabled" }));
+        await waitFor(() =>
+        {
+            expect(fake.mock.calls.some(([, init]) => init?.method === "PUT")).toBe(true);
+        });
+        expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("leaves the session when the device registration answers 401", async () =>
+    {
+        const navigation = spyOnNavigation();
+        stubNotification("granted");
+        mockApi({
+            [USAGE_ROUTE]: jsonResponse(200, usageBody("day")),
+            [KEY_ROUTE]: jsonResponse(200, { public_key: "test-key" }),
+            "PUT /v1/devices": jsonResponse(401),
+        });
+        renderOverview();
+        await userEvent.click(screen.getByRole("button", { name: "Enabled" }));
+
+        await waitFor(() =>
+        {
+            expect(navigation).toHaveBeenCalled();
+        });
+    });
+
+    it("shows an error in French when the browser refuses the subscription", async () =>
+    {
+        stubNotification("granted");
+        subscribe.mockRejectedValueOnce(new Error("refused"));
+        mockApi({ [USAGE_ROUTE]: jsonResponse(200, usageBody("day")), [KEY_ROUTE]: jsonResponse(200, { public_key: "test-key" }) });
+        renderOverview("fr");
+        await userEvent.click(screen.getByRole("button", { name: "Activé" }));
+
+        expect(await screen.findByRole("alert")).toHaveTextContent("Ce navigateur n'a pas pu être abonné aux notifications.");
+    });
+
+    it("is unavailable, without a dialog, in a browser that has no notifications", async () =>
+    {
+        const dialog = vi.spyOn(window, "alert").mockImplementation(() => undefined);
+        mockApi({ [USAGE_ROUTE]: jsonResponse(200, usageBody("day")) });
+        renderOverview();
+
+        expect(await screen.findByRole("button", { name: "Unavailable" })).toBeInTheDocument();
+        expect(dialog).not.toHaveBeenCalled();
+    });
 });

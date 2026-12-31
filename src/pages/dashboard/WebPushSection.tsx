@@ -11,9 +11,12 @@ import { strings } from "./strings";
 import { getVapidPublicKey } from "./vapidPublicKey";
 import { registerBrowser, showNotification } from "./webPush";
 
+/** Why the last attempt failed. `browser` means the browser refused, not the API. */
+type WebPushFailure = ApiFailure | { readonly kind: "browser" };
+
 type OverviewStrings = (typeof strings)["en"]["overview"];
 
-function failureMessage(failure: ApiFailure, text: OverviewStrings): string
+function failureMessage(failure: WebPushFailure, text: OverviewStrings): string
 {
     switch (failure.kind)
     {
@@ -23,6 +26,8 @@ function failureMessage(failure: ApiFailure, text: OverviewStrings): string
             return failure.status === 429 ? text.tooManyCalls : text.apiEndpointRejected;
         case "unexpected":
             return text.apiEndpointUnexpectedResponse;
+        case "browser":
+            return text.webPushFailed;
     }
 }
 
@@ -31,7 +36,6 @@ function buttonFor(text: OverviewStrings): { readonly label: string; readonly va
 {
     if (!("Notification" in window))
     {
-        alert("This browser does not support desktop notification");
         return { label: text.webPushUnavailable, variant: "ghost" };
     }
 
@@ -50,18 +54,18 @@ function buttonFor(text: OverviewStrings): { readonly label: string; readonly va
 export function WebPushSection({ token }: { readonly token: string }): ReactElement
 {
     const text = useStrings(strings).overview;
-    const [failure, setFailure] = useState<ApiFailure | null>(null);
+    const [failure, setFailure] = useState<WebPushFailure | null>(null);
     // The permission belongs to the browser and is read at each render, so a change only needs a new render.
     const [, refresh] = useReducer((count: number) => count + 1, 0);
     const button = buttonFor(text);
 
     async function subscribe(): Promise<void>
     {
-        const result = await getVapidPublicKey();
+        const key = await getVapidPublicKey();
+        const result = key.kind === "success" ? await registerBrowser(token, key.vapidPublicKey.public_key) : key;
         switch (result.kind)
         {
             case "success":
-                await registerBrowser(token, result.vapidPublicKey.public_key);
                 break;
             case "unauthorized":
                 expireSession();
@@ -76,6 +80,7 @@ export function WebPushSection({ token }: { readonly token: string }): ReactElem
 
     async function enable(): Promise<void>
     {
+        setFailure(null);
         if (("Notification" in window) && Notification.permission === "default")
         {
             await Notification.requestPermission();
@@ -84,8 +89,15 @@ export function WebPushSection({ token }: { readonly token: string }): ReactElem
 
         if (("Notification" in window) && Notification.permission === "granted")
         {
-            await showNotification("Hello there");
-            await subscribe();
+            try
+            {
+                await showNotification("Hello there");
+                await subscribe();
+            }
+            catch
+            {
+                setFailure({ kind: "browser" });
+            }
         }
     }
 
