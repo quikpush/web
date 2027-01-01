@@ -59,8 +59,8 @@ export const strings = defineStrings(
         features: {
             heading: "Features",
             intro: "What the Android app does today.",
-            statusTitle: "Android works now. iOS is not there yet.",
-            statusBody: "Pushes are delivered to Android devices. iOS devices can register, but they are not sent to yet. QuikPush is in early development and the API may still change.",
+            statusTitle: "Android works now.",
+            statusBody: "Pushes are delivered to Android devices. QuikPush is in early development and the API may still change.",
             items: [
                 {
                     title: "Channels",
@@ -165,8 +165,8 @@ export const strings = defineStrings(
         features: {
             heading: "Fonctionnalités",
             intro: "Ce que fait l'application Android aujourd'hui.",
-            statusTitle: "Android fonctionne déjà. Pas encore iOS.",
-            statusBody: "Les notifications sont livrées aux appareils Android. Les appareils iOS peuvent s'enregistrer, mais aucune notification ne leur est envoyée pour l'instant. QuikPush est en début de développement et l'API peut encore changer.",
+            statusTitle: "Android fonctionne déjà.",
+            statusBody: "Les notifications sont livrées aux appareils Android. QuikPush est en début de développement et l'API peut encore changer.",
             items: [
                 {
                     title: "Canaux",

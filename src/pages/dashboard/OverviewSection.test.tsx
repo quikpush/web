@@ -2,13 +2,15 @@
 // This code is licensed under the GNU Affero General Public License v3.0, with additional terms in NOTICE.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi, type Mock } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { type TimePeriod } from "../../components";
 import { type Language } from "../../i18n";
-import { TEST_TOKEN, TEST_USERID, TEST_USERNAME, deferred, jsonResponse, mockApi, renderPage, spyOnNavigation } from "../auth/testHelpers";
-import { OverviewSection, getUsage } from "./OverviewSection";
+import { TEST_TOKEN, TEST_USERID, TEST_USERNAME, bodyOfCall, callsTo, deferred, jsonResponse, mockApi, renderPage, spyOnNavigation } from "../auth/testHelpers";
+import { OverviewSection } from "./OverviewSection";
+import { getUsage } from "./usage";
+import { WEB_PUSH_REFRESH_MS, WEB_PUSH_STORAGE_KEY, isSubscribed, saveSubscribed } from "./webPushState";
 
 const ROW = { start: Math.floor(Date.now() / 1000), credential: "session", route: "POST /v1/messages", calls: 1, messages: 7 };
 
@@ -216,5 +218,262 @@ describe("OverviewSection", () =>
 
         expect(await screen.findByText("Aucun message pendant cette période.")).toBeInTheDocument();
         expect(screen.getByText("Aucun appel d'API pendant cette période.")).toBeInTheDocument();
+    });
+});
+
+describe("The web push button", () =>
+{
+    const SUBSCRIPTION = { endpoint: "https://push.example/1" };
+    const KEY_ROUTE = "GET /v1/vapid/public-key";
+    const USAGE_ROUTE = "GET /v1/users/me/usage";
+
+    const subscribe = vi.fn(() => Promise.resolve(SUBSCRIPTION));
+    const register = vi.fn(() => Promise.resolve());
+    const requestPermission = vi.fn<() => Promise<void>>();
+    const dropped = vi.fn(() => Promise.resolve(true));
+    const getRegistration = vi.fn(() => Promise.resolve({ pushManager: { getSubscription: () => Promise.resolve({ unsubscribe: dropped }) } }));
+
+    function stubNotification(permission: NotificationPermission, afterRequest: NotificationPermission = permission): void
+    {
+        const fake = { permission, requestPermission };
+        requestPermission.mockImplementation(() =>
+        {
+            fake.permission = afterRequest;
+            return Promise.resolve();
+        });
+        vi.stubGlobal("Notification", fake);
+    }
+
+    beforeEach(() =>
+    {
+        vi.clearAllMocks();
+        Object.defineProperty(navigator, "serviceWorker", {
+            configurable: true,
+            value: { register, getRegistration, ready: Promise.resolve({ pushManager: { subscribe } }) },
+        });
+    });
+
+    afterEach(() =>
+    {
+        Reflect.deleteProperty(navigator, "serviceWorker");
+        vi.unstubAllGlobals();
+    });
+
+    it.each([
+        ["default", "Enable"],
+        ["granted", "Subscribe"],
+        ["denied", "Blocked"],
+    ] as const)("shows the permission %s as %s", async (permission, label) =>
+    {
+        stubNotification(permission);
+        mockApi({ [USAGE_ROUTE]: jsonResponse(200, usageBody("day")) });
+        renderOverview();
+
+        expect(await screen.findByRole("button", { name: label })).toBeInTheDocument();
+    });
+
+    it("asks for the permission, then registers the browser as a device", async () =>
+    {
+        stubNotification("default", "granted");
+        const fake = mockApi({
+            [USAGE_ROUTE]: jsonResponse(200, usageBody("day")),
+            [KEY_ROUTE]: jsonResponse(200, { public_key: "test-key" }),
+            "PUT /v1/devices": jsonResponse(200, {}),
+        });
+        renderOverview();
+        await userEvent.click(screen.getByRole("button", { name: "Enable" }));
+
+        expect(await screen.findByRole("button", { name: "Unsubscribe" })).toBeEnabled();
+        expect(isSubscribed(TEST_USERID)).toBe(true);
+        expect(requestPermission).toHaveBeenCalledOnce();
+        expect(register).toHaveBeenCalledWith("/sw.js");
+        expect(subscribe).toHaveBeenCalledWith({ userVisibleOnly: true, applicationServerKey: "test-key" });
+        const body = fake.mock.calls.find(([, init]) => init?.method === "PUT")?.[1]?.body;
+        expect(JSON.parse(typeof body === "string" ? body : "")).toMatchObject({ extra: SUBSCRIPTION });
+    });
+
+    it("does not subscribe when the permission is denied", async () =>
+    {
+        stubNotification("default", "denied");
+        mockApi({ [USAGE_ROUTE]: jsonResponse(200, usageBody("day")) });
+        renderOverview();
+        await userEvent.click(screen.getByRole("button", { name: "Enable" }));
+
+        expect(await screen.findByRole("button", { name: "Blocked" })).toBeInTheDocument();
+        expect(register).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        [429, "Too many requests."],
+        [400, "The call to the API endpoint was rejected."],
+        [500, "API endpoint is not currently available."],
+    ])("shows an error when the public key answers %i", async (status, message) =>
+    {
+        stubNotification("granted");
+        mockApi({ [USAGE_ROUTE]: jsonResponse(200, usageBody("day")), [KEY_ROUTE]: jsonResponse(status, {}) });
+        renderOverview();
+        await userEvent.click(screen.getByRole("button", { name: "Subscribe" }));
+
+        expect(await screen.findByRole("alert")).toHaveTextContent(message);
+        expect(register).not.toHaveBeenCalled();
+    });
+
+    it("shows an error when the device cannot be registered, and removes it when the next attempt succeeds", async () =>
+    {
+        stubNotification("granted");
+        const routes = { [USAGE_ROUTE]: jsonResponse(200, usageBody("day")), [KEY_ROUTE]: jsonResponse(200, { public_key: "test-key" }) };
+        mockApi({ ...routes, "PUT /v1/devices": jsonResponse(400) });
+        renderOverview();
+        await userEvent.click(screen.getByRole("button", { name: "Subscribe" }));
+        expect(await screen.findByRole("alert")).toHaveTextContent("The call to the API endpoint was rejected.");
+
+        const fake = mockApi({ ...routes, "PUT /v1/devices": jsonResponse(200) });
+        await userEvent.click(screen.getByRole("button", { name: "Subscribe" }));
+        await waitFor(() =>
+        {
+            expect(fake.mock.calls.some(([, init]) => init?.method === "PUT")).toBe(true);
+        });
+        expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("leaves the session when the device registration answers 401", async () =>
+    {
+        const navigation = spyOnNavigation();
+        stubNotification("granted");
+        mockApi({
+            [USAGE_ROUTE]: jsonResponse(200, usageBody("day")),
+            [KEY_ROUTE]: jsonResponse(200, { public_key: "test-key" }),
+            "PUT /v1/devices": jsonResponse(401),
+        });
+        renderOverview();
+        await userEvent.click(screen.getByRole("button", { name: "Subscribe" }));
+
+        await waitFor(() =>
+        {
+            expect(navigation).toHaveBeenCalled();
+        });
+    });
+
+    it("shows an error in French when the browser refuses the subscription", async () =>
+    {
+        stubNotification("granted");
+        subscribe.mockRejectedValueOnce(new Error("refused"));
+        mockApi({ [USAGE_ROUTE]: jsonResponse(200, usageBody("day")), [KEY_ROUTE]: jsonResponse(200, { public_key: "test-key" }) });
+        renderOverview("fr");
+        await userEvent.click(screen.getByRole("button", { name: "S'abonner" }));
+
+        expect(await screen.findByRole("alert")).toHaveTextContent("Ce navigateur n'a pas pu être abonné aux notifications.");
+    });
+
+    it("is unavailable, without a dialog, in a browser that has no notifications", async () =>
+    {
+        const dialog = vi.spyOn(window, "alert").mockImplementation(() => undefined);
+        mockApi({ [USAGE_ROUTE]: jsonResponse(200, usageBody("day")) });
+        renderOverview();
+
+        expect(await screen.findByRole("button", { name: "Unavailable" })).toBeInTheDocument();
+        expect(dialog).not.toHaveBeenCalled();
+    });
+
+    const DEVICES = { [USAGE_ROUTE]: jsonResponse(200, usageBody("day")), [KEY_ROUTE]: jsonResponse(200, { public_key: "test-key" }) };
+
+    it("registers a subscribed browser again when the last time was an hour ago", async () =>
+    {
+        stubNotification("granted");
+        const last = Date.now() - WEB_PUSH_REFRESH_MS;
+        saveSubscribed(TEST_USERID, last);
+        const fake = mockApi({ ...DEVICES, "PUT /v1/devices": jsonResponse(200) });
+        renderOverview();
+        expect(screen.getByRole("button", { name: "Unsubscribe" })).toBeDisabled();
+
+        await waitFor(() =>
+        {
+            expect(screen.getByRole("button", { name: "Unsubscribe" })).toBeEnabled();
+        });
+        expect(callsTo(fake, "PUT /v1/devices")).toBe(1);
+        expect(isSubscribed(TEST_USERID)).toBe(true);
+        expect(window.localStorage.getItem(WEB_PUSH_STORAGE_KEY)).not.toContain(String(last));
+    });
+
+    it("does not register again within the hour, or for an account that did not subscribe", async () =>
+    {
+        stubNotification("granted");
+        saveSubscribed(TEST_USERID, Date.now() - WEB_PUSH_REFRESH_MS / 2);
+        const fake = mockApi(DEVICES);
+        renderOverview();
+        expect(await screen.findByRole("button", { name: "Unsubscribe" })).toBeEnabled();
+        cleanup();
+
+        window.localStorage.clear();
+        saveSubscribed("another-user", 0);
+        renderOverview();
+        expect(await screen.findByRole("button", { name: "Subscribe" })).toBeEnabled();
+        expect(callsTo(fake, KEY_ROUTE)).toBe(0);
+        expect(callsTo(fake, "PUT /v1/devices")).toBe(0);
+    });
+
+    it("keeps the time of the last success when registering again fails", async () =>
+    {
+        stubNotification("granted");
+        saveSubscribed(TEST_USERID, 1000);
+        mockApi({ ...DEVICES, "PUT /v1/devices": jsonResponse(500) });
+        renderOverview();
+
+        expect(await screen.findByRole("alert")).toHaveTextContent("API endpoint is not currently available.");
+        expect(JSON.parse(window.localStorage.getItem(WEB_PUSH_STORAGE_KEY) ?? "null")).toEqual({ [TEST_USERID]: 1000 });
+    });
+
+    it.each([204, 404])("unsubscribes when the removal answers %i", async (status) =>
+    {
+        stubNotification("granted");
+        saveSubscribed(TEST_USERID);
+        const fake = mockApi({ ...DEVICES, "DELETE /v1/devices": new Response(null, { status }) });
+        renderOverview();
+        await userEvent.click(screen.getByRole("button", { name: "Unsubscribe" }));
+
+        expect(await screen.findByRole("button", { name: "Subscribe" })).toBeEnabled();
+        const index = fake.mock.calls.findIndex(([, init]) => init?.method === "DELETE");
+        expect(bodyOfCall(fake, index)).toEqual({ device_token: expect.any(String) as unknown });
+        expect(isSubscribed(TEST_USERID)).toBe(false);
+        expect(dropped).toHaveBeenCalledOnce();
+    });
+
+    it("keeps the push subscription of the browser while another account uses it", async () =>
+    {
+        stubNotification("granted");
+        saveSubscribed(TEST_USERID);
+        saveSubscribed("another-user");
+        mockApi({ ...DEVICES, "DELETE /v1/devices": jsonResponse(200) });
+        renderOverview();
+        await userEvent.click(screen.getByRole("button", { name: "Unsubscribe" }));
+
+        expect(await screen.findByRole("button", { name: "Subscribe" })).toBeEnabled();
+        expect(isSubscribed("another-user")).toBe(true);
+        expect(dropped).not.toHaveBeenCalled();
+    });
+
+    it("stays subscribed when the removal fails", async () =>
+    {
+        stubNotification("granted");
+        saveSubscribed(TEST_USERID);
+        mockApi({ ...DEVICES, "DELETE /v1/devices": jsonResponse(500) });
+        renderOverview();
+        await userEvent.click(screen.getByRole("button", { name: "Unsubscribe" }));
+
+        expect(await screen.findByRole("alert")).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Unsubscribe" })).toBeEnabled();
+        expect(isSubscribed(TEST_USERID)).toBe(true);
+    });
+
+    it("forgets the subscription when the permission was taken back", async () =>
+    {
+        stubNotification("denied");
+        saveSubscribed(TEST_USERID, 1000);
+        const fake = mockApi(DEVICES);
+        renderOverview();
+
+        expect(await screen.findByRole("button", { name: "Blocked" })).toBeInTheDocument();
+        expect(isSubscribed(TEST_USERID)).toBe(false);
+        expect(callsTo(fake, "PUT /v1/devices")).toBe(0);
     });
 });

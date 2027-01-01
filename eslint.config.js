@@ -133,4 +133,10 @@ export default tseslint.config(
         ...tseslint.configs.disableTypeChecked,
         languageOptions: { globals: { ...globals.node }, parserOptions: { projectService: false } },
     },
+    {
+        // The service worker is plain JavaScript, served as it is and not part of the TypeScript project.
+        files: ["public/sw.js"],
+        ...tseslint.configs.disableTypeChecked,
+        languageOptions: { globals: { ...globals.serviceworker }, parserOptions: { projectService: false } },
+    },
 );
