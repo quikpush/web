@@ -283,7 +283,7 @@ describe("The web push button", () =>
         renderOverview();
         await userEvent.click(screen.getByRole("button", { name: "Enable" }));
 
-        expect(await screen.findByRole("button", { name: "Subscribed" })).toBeEnabled();
+        expect(await screen.findByRole("button", { name: "Unsubscribe" })).toBeEnabled();
         expect(isSubscribed(TEST_USERID)).toBe(true);
         expect(requestPermission).toHaveBeenCalledOnce();
         expect(register).toHaveBeenCalledWith("/sw.js");
@@ -384,11 +384,11 @@ describe("The web push button", () =>
         saveSubscribed(TEST_USERID, last);
         const fake = mockApi({ ...DEVICES, "PUT /v1/devices": jsonResponse(200) });
         renderOverview();
-        expect(screen.getByRole("button", { name: "Subscribed" })).toBeDisabled();
+        expect(screen.getByRole("button", { name: "Unsubscribe" })).toBeDisabled();
 
         await waitFor(() =>
         {
-            expect(screen.getByRole("button", { name: "Subscribed" })).toBeEnabled();
+            expect(screen.getByRole("button", { name: "Unsubscribe" })).toBeEnabled();
         });
         expect(callsTo(fake, "PUT /v1/devices")).toBe(1);
         expect(isSubscribed(TEST_USERID)).toBe(true);
@@ -401,7 +401,7 @@ describe("The web push button", () =>
         saveSubscribed(TEST_USERID, Date.now() - WEB_PUSH_REFRESH_MS / 2);
         const fake = mockApi(DEVICES);
         renderOverview();
-        expect(await screen.findByRole("button", { name: "Subscribed" })).toBeEnabled();
+        expect(await screen.findByRole("button", { name: "Unsubscribe" })).toBeEnabled();
         cleanup();
 
         window.localStorage.clear();
@@ -429,7 +429,7 @@ describe("The web push button", () =>
         saveSubscribed(TEST_USERID);
         const fake = mockApi({ ...DEVICES, "DELETE /v1/devices": new Response(null, { status }) });
         renderOverview();
-        await userEvent.click(screen.getByRole("button", { name: "Subscribed" }));
+        await userEvent.click(screen.getByRole("button", { name: "Unsubscribe" }));
 
         expect(await screen.findByRole("button", { name: "Subscribe" })).toBeEnabled();
         const index = fake.mock.calls.findIndex(([, init]) => init?.method === "DELETE");
@@ -445,7 +445,7 @@ describe("The web push button", () =>
         saveSubscribed("another-user");
         mockApi({ ...DEVICES, "DELETE /v1/devices": jsonResponse(200) });
         renderOverview();
-        await userEvent.click(screen.getByRole("button", { name: "Subscribed" }));
+        await userEvent.click(screen.getByRole("button", { name: "Unsubscribe" }));
 
         expect(await screen.findByRole("button", { name: "Subscribe" })).toBeEnabled();
         expect(isSubscribed("another-user")).toBe(true);
@@ -458,10 +458,10 @@ describe("The web push button", () =>
         saveSubscribed(TEST_USERID);
         mockApi({ ...DEVICES, "DELETE /v1/devices": jsonResponse(500) });
         renderOverview();
-        await userEvent.click(screen.getByRole("button", { name: "Subscribed" }));
+        await userEvent.click(screen.getByRole("button", { name: "Unsubscribe" }));
 
         expect(await screen.findByRole("alert")).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Subscribed" })).toBeEnabled();
+        expect(screen.getByRole("button", { name: "Unsubscribe" })).toBeEnabled();
         expect(isSubscribed(TEST_USERID)).toBe(true);
     });
 

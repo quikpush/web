@@ -56,7 +56,7 @@ function buttonFor(text: OverviewStrings, subscribed: boolean): ButtonLook
     {
         case "granted":
             return subscribed
-                ? { label: text.webPushSubscribed, variant: "ghost", hint: text.webPushUnsubscribeHint }
+                ? { label: text.webPushSubscribed, variant: "danger", hint: text.webPushUnsubscribeHint }
                 : { label: text.webPushSubscribe, variant: "primary" };
         case "denied":
             return { label: text.webPushBlocked, variant: "ghost" };
